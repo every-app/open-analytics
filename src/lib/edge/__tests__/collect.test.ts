@@ -158,8 +158,8 @@ describe("collect route", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe(
       "https://example.com",
     );
-    expect(response.headers.get("access-control-allow-credentials")).toBe(
-      "true",
+    expect(response.headers.has("access-control-allow-credentials")).toBe(
+      false,
     );
     expect(response.headers.get("access-control-allow-methods")).toBe(
       "GET, POST, PATCH, OPTIONS",
@@ -442,6 +442,10 @@ describe("collect route", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBe(
       "https://allowed.example.",
+    );
+    // No cookie is read, so a stored event's reply never allows credentials.
+    expect(response.headers.has("access-control-allow-credentials")).toBe(
+      false,
     );
     expect(env.INGEST_DO.idFromName).toHaveBeenCalledWith("site-1");
     expect(ctx.waitUntil).toHaveBeenCalledTimes(1);

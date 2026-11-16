@@ -18,6 +18,8 @@ Only what visitors and share-link viewers need is public:
 | `GET /api/public/share/**`, `/api/public/resources/**` | Share pages' data and map styles      |
 | `GET /assets/**`, `/images/**` and the icons    | Built assets                                 |
 
+`POST /collect` takes events from any website with no login and no token: a site id is public, as it is in every analytics snippet. What limits it is the site's allowed domains, its blocking rules and bot filtering; an event that fails them gets the same empty `204` as one that is stored. The reply allows any origin and never allows credentials, since the collector uses no cookies.
+
 Everything else needs a signed-in member of the organization or a personal access token for the app, `GET /healthz` included (it says whether the Worker and its bindings answer). The gateway's own `https://<your gateway domain>/health` is the public liveness check for uptime monitors. The public routes are declared in [`everyapp.config.ts`](../everyapp.config.ts).
 
 ## Deploy

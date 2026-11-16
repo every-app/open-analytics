@@ -191,6 +191,11 @@ function blockingContext(
     ...metadata,
   };
 }
+// /collect is public by design: the tracker on any website posts events here
+// with no login, and nothing in the request authorises it (there is no collect
+// token). The gates are the site id, the site's domain rules, blocking rules
+// and bot filtering. The handler reads no cookie and the tracker sends none,
+// so the reply never allows credentials.
 function toCorsHeaders(origin: string | null): Record<string, string> {
   if (!origin) {
     return {
@@ -201,7 +206,6 @@ function toCorsHeaders(origin: string | null): Record<string, string> {
   return {
     ...CORS_BASE_HEADERS,
     "access-control-allow-origin": origin,
-    "access-control-allow-credentials": "true",
     vary: "Origin",
   };
 }

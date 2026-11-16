@@ -19,7 +19,7 @@ pnpm run dev
 cp .dev.vars.example .dev.vars
 ```
 
-`MAIN_SECRET` signs collect tokens and derives visitor hashes.
+`MAIN_SECRET` signs pagination cursors.
 
 ## Quality Checks
 

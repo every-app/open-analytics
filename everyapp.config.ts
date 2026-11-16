@@ -29,7 +29,7 @@ export default {
     {
       name: "MAIN_SECRET",
       generate: true,
-      why: "The root secret for visitor salts and collect tokens.",
+      why: "The root secret that signs pagination cursors.",
     },
   ],
   // Builds the UI packages and the tracker bundles before `vite build`, and
