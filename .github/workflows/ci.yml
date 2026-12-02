@@ -38,8 +38,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          # The tests fail on Node 26.
-          node-version: "24"
+          # Pinned to 24.22.2. From 24.22.3, Node's SQLite (3.54) refuses the
+          # ten-step funnel query that funnel-planner.test.ts runs ("VIEWs
+          # and/or subqueries nested too deep"). The pin goes when the planner
+          # is fixed. The tests also fail on Node 26.
+          node-version: "24.22.2"
           cache: pnpm
 
       - name: Install dependencies
