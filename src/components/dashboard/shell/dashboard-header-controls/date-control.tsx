@@ -185,7 +185,10 @@ export function DateControl({
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="max-w-full justify-between">
+          <Button
+            variant="outline"
+            className="max-w-full justify-between max-md:h-10"
+          >
             <span className="inline-flex min-w-0 items-center gap-2">
               <CalendarIcon
                 data-icon="inline-start"

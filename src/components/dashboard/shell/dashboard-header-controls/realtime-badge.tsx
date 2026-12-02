@@ -55,7 +55,7 @@ export function RealtimeActiveBadge({
         <Link
           href={href}
           aria-label={liveCount}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-sm font-medium whitespace-nowrap text-foreground tabular-nums shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:gap-2 lg:px-3"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-sm font-medium whitespace-nowrap text-foreground tabular-nums shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-10 lg:gap-2 lg:px-3"
         >
           <RealtimeStatusDot status={status} />
           <span className="lg:hidden">{count}</span>

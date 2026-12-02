@@ -15,10 +15,11 @@ export function CodeBlock({
   wrap?: boolean;
 }) {
   return (
-    <div className="flex w-full min-w-0 items-start gap-2">
+    // On phones the text takes the card's width and Copy sits under it.
+    <div className="flex w-full min-w-0 items-start gap-2 max-sm:flex-col max-sm:items-end">
       <pre
         className={cn(
-          "min-w-0 flex-1 rounded-lg border border-border bg-muted/60 px-3 py-2 font-mono text-xs leading-5",
+          "min-w-0 flex-1 rounded-lg border border-border bg-muted/60 px-3 py-2 font-mono text-xs leading-5 max-sm:w-full max-sm:flex-none",
           wrap ? "wrap-anywhere whitespace-pre-wrap" : "overflow-x-auto",
         )}
       >
@@ -28,7 +29,7 @@ export function CodeBlock({
         value={value}
         label={copyLabel}
         copiedLabel={copiedLabel}
-        className="mt-1"
+        className="mt-1 max-sm:mt-0 max-sm:h-10 max-sm:px-3.5"
       />
     </div>
   );

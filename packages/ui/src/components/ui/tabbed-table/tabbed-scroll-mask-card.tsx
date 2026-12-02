@@ -63,7 +63,10 @@ export function TabbedScrollMaskCard<T extends string = string>({
                       key={tab.value}
                       value={tab.value}
                       className={cn(
-                        "h-8 flex-none px-3 text-xs",
+                        // On phones the tabs sit closer, so three fit
+                        // beside Details, and each is tapped across the
+                        // strip's whole height.
+                        "h-8 flex-none px-3 text-xs max-sm:px-2 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1",
                         tabTriggerClassName,
                       )}
                     >

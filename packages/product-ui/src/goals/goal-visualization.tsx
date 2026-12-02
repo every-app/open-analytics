@@ -95,12 +95,15 @@ function Metric({
             ) : (
               <div
                 key="ready"
-                className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5"
+                className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 @max-[26rem]:flex-col"
               >
                 <span className="text-xl font-semibold leading-7 text-foreground tabular-nums">
                   {conversionRate}
                 </span>
-                <span aria-hidden="true" className="text-muted-foreground">
+                <span
+                  aria-hidden="true"
+                  className="text-muted-foreground @max-[26rem]:hidden"
+                >
                   ·
                 </span>
                 <span className="text-lg font-semibold text-muted-foreground tabular-nums">
@@ -223,7 +226,9 @@ export function GoalVisualization({
   visitorConversion,
 }: GoalVisualizationProps) {
   return (
-    <div className="min-w-0">
+    // Where the two columns are too narrow for a rate and its counts on one
+    // line (a phone), the counts take their own line in both.
+    <div className="@container min-w-0">
       <div className="grid min-w-0 grid-cols-2 gap-4">
         <Metric {...visitors} />
         <Metric {...sessions} />

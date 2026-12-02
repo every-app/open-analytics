@@ -8,7 +8,9 @@ export interface PageHeadingProps {
 
 export function PageHeading({ title, subtitle, actions }: PageHeadingProps) {
   return (
-    <div className="flex min-w-0 max-w-full flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    // On phones a short title shares its row with the actions; a longer one,
+    // or one with a subtitle, leaves them the row below.
+    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 md:flex-nowrap md:items-start">
       <div className="min-w-0 space-y-1">
         <h1 className="break-words text-2xl font-semibold tracking-tight">
           {title}
@@ -20,7 +22,7 @@ export function PageHeading({ title, subtitle, actions }: PageHeadingProps) {
         ) : null}
       </div>
       {actions ? (
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 md:w-auto">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 max-md:[&_[data-slot=button][data-size=default]]:h-10 max-md:[&_[data-slot=button][data-size=icon]]:size-10">
           {actions}
         </div>
       ) : null}

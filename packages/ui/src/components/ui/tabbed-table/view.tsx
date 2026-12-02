@@ -171,6 +171,9 @@ export function TabbedDataTableHeader<
                 }
                 className={cn(
                   "inline-flex items-center gap-1 whitespace-nowrap transition-colors",
+                  // On phones the sort is tapped across a thumb's height.
+                  sortable &&
+                    "max-md:relative max-md:before:absolute max-md:before:-inset-x-2 max-md:before:-inset-y-3",
                   active ? "text-foreground" : "text-muted-foreground",
                   !sortable && "cursor-default",
                   column.headerClassName,

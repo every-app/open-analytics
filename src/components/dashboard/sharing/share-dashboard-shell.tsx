@@ -44,7 +44,7 @@ export function ShareDashboardShell({
     >
       <div className="flex min-h-svh flex-col bg-background text-foreground">
         <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/90 backdrop-blur">
-          <div className="px-4 py-3 md:px-6">
+          <div className="px-4 py-2 md:px-6 md:py-3">
             <ShareHeader
               locale={locale}
               messages={messages}

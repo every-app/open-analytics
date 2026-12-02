@@ -124,7 +124,10 @@ export function DashboardShell({
       : section === "realtime"
         ? // The live view fills the panel edge to edge.
           "min-w-0 w-full"
-        : "mx-auto min-w-0 w-full max-w-8xl px-4 py-4 md:px-6 md:py-6";
+        : section === "settings"
+          ? // On phones Site settings' own margins are the page's.
+            "mx-auto min-w-0 w-full max-w-8xl md:px-6 md:py-6"
+          : "mx-auto min-w-0 w-full max-w-8xl px-4 py-4 md:px-6 md:py-6";
 
   const pageTitle = routeState.siteSlug ? (
     <>
@@ -174,10 +177,18 @@ export function DashboardShell({
           />
         }
         mobileTopBar={
-          <div className="flex shrink-0 items-center gap-1 border-b border-border bg-card px-2 py-1.5 md:hidden">
-            <SidebarTrigger aria-label={messages.appNav.toggleSidebar} />
-            <Link href="/" className="ml-1 font-semibold text-foreground">
-              {messages.appName}
+          // A thumb-sized bar: the toggle is 40px square and the name's
+          // link is as tall.
+          <div className="flex h-13 shrink-0 items-center gap-0.5 border-b border-border bg-card px-1.5 md:hidden">
+            <SidebarTrigger
+              aria-label={messages.appNav.toggleSidebar}
+              className="size-10 [&_svg:not([class*='size-'])]:size-5"
+            />
+            <Link
+              href="/"
+              className="flex h-10 min-w-0 items-center px-1.5 text-lg font-semibold text-foreground"
+            >
+              <span className="truncate">{messages.appName}</span>
             </Link>
           </div>
         }
@@ -186,7 +197,7 @@ export function DashboardShell({
             <>
               {/* One row: the controls keep their size, compact below lg, and
                   the title takes what is left. */}
-              <div className="flex items-center gap-3 px-4 py-2.5 md:px-6">
+              <div className="flex items-center gap-2 px-4 py-2 md:gap-3 md:px-6 md:py-2.5">
                 <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
                   {pageTitle}
                 </div>

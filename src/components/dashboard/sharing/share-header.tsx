@@ -64,7 +64,7 @@ export function ShareHeader({
           href="https://github.com/every-app/open-analytics"
           target="_blank"
           rel="noreferrer"
-          className="flex shrink-0 items-center gap-2 font-semibold text-foreground"
+          className="flex shrink-0 items-center gap-2 font-semibold text-foreground max-md:h-10"
         >
           <Image
             src="/favicon.svg"
@@ -88,7 +88,7 @@ export function ShareHeader({
             <Button
               variant="outline"
               size="icon"
-              className="inline-flex bg-background xl:hidden"
+              className="inline-flex bg-background max-md:size-10 xl:hidden"
               aria-label={messages.common.theme}
             >
               <ThemeIcon className="text-muted-foreground" />

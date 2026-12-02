@@ -23,6 +23,10 @@ import Link from "@/lib/router";
 
 import type { SidebarSite, SiteNavKey } from "./dashboard-shell/navigation";
 
+/** In the phone's drawer a menu row is 44px tall, with the drawer's type. */
+const MENU_ITEM_CLASS =
+  "max-md:min-h-11 max-md:gap-3 max-md:px-3 max-md:text-base";
+
 /**
  * The site the sidebar's pages belong to, and the way to another: each site
  * opens on the page you're on, all sites on the organization's dashboard.
@@ -57,7 +61,7 @@ export function SiteSwitcher({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={messages.appNav.switchSite}
-          className="flex min-w-0 items-center gap-2 rounded-lg border border-sidebar-border bg-card px-3 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-w-0 items-center gap-2 rounded-lg border border-sidebar-border bg-card px-3 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-12 max-md:gap-3"
         >
           {activeSite ? (
             <SiteBrandIcon
@@ -70,7 +74,7 @@ export function SiteSwitcher({
             <LayoutGridIcon className="size-4 shrink-0 text-muted-foreground" />
           )}
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-medium">
+            <span className="truncate text-sm font-medium max-md:text-base">
               {activeSite?.name ?? messages.appNav.allSites}
             </span>
             {activeSite?.domain && activeSite.domain !== activeSite.name ? (
@@ -85,7 +89,7 @@ export function SiteSwitcher({
           align="start"
           className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
         >
-          <DropdownMenuItem asChild>
+          <DropdownMenuItem asChild className={MENU_ITEM_CLASS}>
             <Link href={allSitesHref} onClick={onNavigate}>
               <LayoutGridIcon />
               <span className="flex-1">{messages.appNav.allSites}</span>
@@ -97,7 +101,11 @@ export function SiteSwitcher({
               <DropdownMenuSeparator />
               <DropdownMenuGroup className="max-h-[min(60vh,21rem)] overflow-y-auto">
                 {sites.map((site) => (
-                  <DropdownMenuItem key={site.id} asChild>
+                  <DropdownMenuItem
+                    key={site.id}
+                    asChild
+                    className={MENU_ITEM_CLASS}
+                  >
                     <Link
                       href={navHref(buildSitePath(site.slug, section))}
                       onClick={onNavigate}
@@ -128,7 +136,10 @@ export function SiteSwitcher({
           {canManage ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setCreateSiteOpen(true)}>
+              <DropdownMenuItem
+                className={MENU_ITEM_CLASS}
+                onSelect={() => setCreateSiteOpen(true)}
+              >
                 <PlusIcon />
                 <span>{messages.appNav.addSite}</span>
               </DropdownMenuItem>

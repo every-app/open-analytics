@@ -1,3 +1,4 @@
+import { Button } from "@insightflare/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -11,7 +12,7 @@ import {
   useSidebar,
 } from "@insightflare/ui/sidebar";
 import { VerticalScrollMask } from "@insightflare/ui/vertical-scroll-mask";
-import { BellIcon, ChevronLeftIcon } from "lucide-react";
+import { BellIcon, ChevronLeftIcon, XIcon } from "lucide-react";
 
 import { SiteBrandIcon } from "@/components/dashboard/common/site-brand-icon";
 import { buildSitePath } from "@/lib/dashboard/paths";
@@ -70,20 +71,33 @@ export function AppSidebar({
 
   return (
     <Sidebar variant="inset" collapsible="offcanvas" className="md:!p-0">
-      <SidebarHeader className="gap-0 px-3 pt-2 pb-1">
-        {/* The way back up, first in the sidebar as in every Every App app. */}
-        <a
-          href={gatewayUrl}
-          aria-label={messages.sidebarHeader.backToEveryApp}
-          className="mb-1 inline-flex h-7 w-fit items-center gap-0.5 rounded-md pl-0.5 pr-2 text-sm text-sidebar-foreground/60 transition-colors hover:text-sidebar-foreground"
-        >
-          <ChevronLeftIcon className="size-4" aria-hidden />
-          <span>{messages.sidebarHeader.everyApp}</span>
-        </a>
+      <SidebarHeader className="gap-0 px-3 pt-2 pb-1 max-md:pb-2">
+        <div className="flex items-center justify-between">
+          {/* The way back up, first in the sidebar as in every Every App app. */}
+          <a
+            href={gatewayUrl}
+            aria-label={messages.sidebarHeader.backToEveryApp}
+            className="mb-1 inline-flex h-7 w-fit items-center gap-0.5 rounded-md pl-0.5 pr-2 text-sm text-sidebar-foreground/60 transition-colors hover:text-sidebar-foreground max-md:mb-0 max-md:h-10 max-md:pr-3 max-md:text-base"
+          >
+            <ChevronLeftIcon className="size-4" aria-hidden />
+            <span>{messages.sidebarHeader.everyApp}</span>
+          </a>
+          {/* The phone's drawer covers the top bar's toggle, so it has its own. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            className="-mr-1.5 text-sidebar-foreground/60 hover:text-sidebar-foreground md:hidden [&_svg:not([class*='size-'])]:size-5"
+            aria-label={messages.appNav.toggleSidebar}
+            onClick={closeMobile}
+          >
+            <XIcon aria-hidden />
+          </Button>
+        </div>
         <Link
           href="/"
           onClick={closeMobile}
-          className="px-1 pb-2 text-base font-semibold text-sidebar-foreground"
+          className="px-1 pb-2 text-base font-semibold text-sidebar-foreground max-md:pt-1 max-md:pb-3 max-md:text-xl"
         >
           {messages.appName}
         </Link>

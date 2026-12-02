@@ -99,7 +99,7 @@ export function InstallScriptPage({
             className="flex-wrap gap-y-1 group-data-horizontal/tabs:h-auto group-data-horizontal/tabs:min-h-9"
           >
             {PLATFORMS.map((item) => (
-              <TabsTrigger key={item} value={item}>
+              <TabsTrigger key={item} value={item} className="max-md:h-10">
                 {copy.platforms[item]}
               </TabsTrigger>
             ))}

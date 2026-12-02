@@ -82,7 +82,7 @@ function FilterTrigger({
       type="button"
       variant="outline"
       size={compact ? "icon" : "default"}
-      className={cn(className, compact && "relative gap-0")}
+      className={cn(className, compact && "relative gap-0 max-md:size-10")}
       aria-label={filterButtonLabel}
       onClick={onClick}
       style={style}
@@ -119,7 +119,7 @@ function CompareTrigger({
       type="button"
       variant="outline"
       size={compact ? "icon" : "default"}
-      className={cn(className, compact && "gap-0")}
+      className={cn(className, compact && "gap-0 max-md:size-10")}
       aria-label={messages.dashboardHeader.compareButton}
       onClick={onClick}
     >

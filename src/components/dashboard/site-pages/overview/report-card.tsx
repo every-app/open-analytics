@@ -184,7 +184,7 @@ export function ReportCard<TTab extends string>({
         type="button"
         variant="ghost"
         size="sm"
-        className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+        className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground max-md:h-10"
         onClick={() => setDetailsOpen(true)}
       >
         <Maximize2Icon data-icon="inline-start" className="size-3.5" />

@@ -46,7 +46,7 @@ export function AppearanceSettings({ messages }: { messages: AppMessages }) {
                   aria-label={themeLabel(messages, value)}
                   onClick={() => setTheme(value)}
                   className={cn(
-                    "inline-flex h-[22px] items-center rounded-md px-2 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5",
+                    "inline-flex h-[22px] items-center rounded-md px-2 text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-9 max-md:px-3.5 max-md:[&_svg]:size-4 [&_svg]:size-3.5",
                     active && "bg-primary/15 text-primary hover:text-primary",
                   )}
                 >
