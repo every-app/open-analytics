@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useInfiniteTableSentinel } from "@insightflare/product-ui/tables";
 import { AutoTransition } from "@insightflare/ui/auto-transition";
 import { Button } from "@insightflare/ui/button";
@@ -36,8 +36,16 @@ function NewConversionMenu({
   readonly onNewFunnel: () => void;
 }) {
   const labels = messages.conversions;
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Close the menu first, then open the editor, like the card menus: a dialog
+  // opened while the menu closes is dismissed by the menu's focus return.
+  const choose = (open: () => void) => (event: Event) => {
+    event.preventDefault();
+    setMenuOpen(false);
+    window.setTimeout(open, 150);
+  };
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button type="button" className="shrink-0">
           <PlusIcon data-icon="inline-start" />
@@ -46,7 +54,7 @@ function NewConversionMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuItem onSelect={onNewGoal}>
+        <DropdownMenuItem onSelect={choose(onNewGoal)}>
           <div className="grid gap-0.5">
             <span className="font-medium">{labels.newGoal}</span>
             <span className="text-xs text-muted-foreground">
@@ -54,7 +62,7 @@ function NewConversionMenu({
             </span>
           </div>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onNewFunnel}>
+        <DropdownMenuItem onSelect={choose(onNewFunnel)}>
           <div className="grid gap-0.5">
             <span className="font-medium">{labels.newFunnel}</span>
             <span className="text-xs text-muted-foreground">
