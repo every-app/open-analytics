@@ -154,12 +154,10 @@ describe("filtered dashboard reads", () => {
       for (const statement of reads) {
         expect(statement.sql).not.toMatch(/scope_|visit_daily_/);
         const details = plan(statement);
-        // The filter names a page: its page views, through the page index;
-        // entry and exit pages read their sessions' whole window.
+        // The site's page views in the window, through the site and time
+        // index; the page is tested on each.
         expect(details).toContain(
-          path === "overview-page-entry" || path === "overview-page-exit"
-            ? "SEARCH v USING INDEX idx_visits_site_pk_started_at (site_pk=? AND started_at>? AND started_at<?)"
-            : "SEARCH v USING INDEX idx_visits_site_pk_pathname_started_at (site_pk=? AND pathname=? AND started_at>? AND started_at<?)",
+          "SEARCH v USING INDEX idx_visits_site_pk_started_at (site_pk=? AND started_at>? AND started_at<?)",
         );
         // Never a full scan of the page views.
         expect(details).not.toMatch(/^SCAN (v|visits)\b/m);

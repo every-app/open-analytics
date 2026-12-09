@@ -1,11 +1,9 @@
-import {
-  normalizeSiteSettingsKey,
-  readSiteTrackingConfig,
-} from "@/lib/edge/sites/settings-store";
+import { normalizeSiteSettingsKey } from "@/lib/edge/sites/settings-store";
+import { readMemoizedSiteTrackingConfig } from "@/lib/edge/sites/tracking-config-memo";
 import type { Env } from "@/lib/edge/types";
 import { SDK_MIN } from "@/tracker/sdk.min";
 const SCRIPT_RESPONSE_CACHE_NAME = "insightflare-script-cache";
-const SCRIPT_RESPONSE_CACHE_TTL_SECONDS = 10 * 60;
+const SCRIPT_RESPONSE_CACHE_TTL_SECONDS = 60 * 60;
 const SCRIPT_CACHE_VERSION = "sdk-prebuilt-v5";
 const MAX_SCRIPT_RESPONSE_CACHE_TTL_SECONDS = 24 * 60 * 60;
 const TRACKER_RUNTIME_CONFIG_KEY = "__openanalytics_tracker_runtime_config__";
@@ -112,7 +110,7 @@ export async function handleTrackerScriptRequest(
 
   let settings;
   try {
-    settings = await readSiteTrackingConfig(env, siteId);
+    settings = await readMemoizedSiteTrackingConfig(env, siteId);
   } catch (error) {
     // The script is public: log the cause, answer with a fixed code.
     console.error("site_settings_unavailable", error);

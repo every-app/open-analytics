@@ -108,54 +108,6 @@ export async function normalizeIngestRecord(
   const kind = clampString(coerceString(client.kind), 40) as TrackerPayloadKind;
   const visitId = clampString(coerceString(client.visitId), 128);
 
-  const cf = envelope.request.cf ?? {};
-  // Hashed into the visitor id and parsed below; never stored.
-  const userAgent = clampString(
-    coerceString(requestHeaders["user-agent"] ?? ""),
-    1024,
-  );
-  const uaHeaders = mergeUaClientHintsIntoHeaders(
-    requestHeaders,
-    client.uaClientHints,
-  );
-  const ua = await new UAParser(uaHeaders).getResult().withClientHints();
-  const isEU = Boolean(cf.isEUCountry);
-
-  // A daily-rotating hash: the browser stores nothing, as in Plausible. The
-  // salt belongs to the UTC day of startedAt, the time the row is filed
-  // under, so no visitor (and no visit, which ends when the id changes)
-  // spans two UTC days and the daily rollups can add days together.
-  const visitorId = await deriveVisitorId({
-    salt: context.visitorSalt(utcDay(startedAt)),
-    siteId,
-    ip: clampString(
-      coerceString(
-        requestHeaders["cf-connecting-ip"] ??
-          requestHeaders["x-forwarded-for"] ??
-          "",
-      ),
-      80,
-    ),
-    ua: userAgent,
-  });
-
-  const contextGeoBase = {
-    isEU,
-    country: textField(cf.country, 10),
-    region: textField(cf.region, 128),
-    regionCode: textField(cf.regionCode, 32),
-    city: textField(cf.city, 128),
-    continent: textField(cf.continent, 32),
-    latitude: cityLevelCoordinate(cf.latitude),
-    longitude: cityLevelCoordinate(cf.longitude),
-    timezone: textField(client.timezone || cf.timezone, 120),
-    browser: textField(ua.browser.name, 80),
-    browserVersion: textField(ua.browser.version, 80),
-    os: textField(ua.os.name, 80),
-    osVersion: textField(ua.os.version, 80),
-    deviceType: textField(ua.device.type ?? "desktop", 40),
-  };
-
   if (kind === "pageview") {
     if (!visitId) return { record: null, reason: "missing_visit_id" };
     const pathname = textField(client.pathname, 2048) || "/";
@@ -163,6 +115,57 @@ export async function normalizeIngestRecord(
     if (!hostname) {
       return { record: null, reason: "missing_hostname" };
     }
+    // Only a page view reads the request's visitor, browser and location:
+    // the other kinds take them from their page view, so they skip the
+    // user agent parse, the salt lookup and the hash.
+    const cf = envelope.request.cf ?? {};
+    // Hashed into the visitor id and parsed below; never stored.
+    const userAgent = clampString(
+      coerceString(requestHeaders["user-agent"] ?? ""),
+      1024,
+    );
+    const uaHeaders = mergeUaClientHintsIntoHeaders(
+      requestHeaders,
+      client.uaClientHints,
+    );
+    const ua = await new UAParser(uaHeaders).getResult().withClientHints();
+    const isEU = Boolean(cf.isEUCountry);
+
+    // A daily-rotating hash: the browser stores nothing, as in Plausible. The
+    // salt belongs to the UTC day of startedAt, the time the row is filed
+    // under, so no visitor (and no visit, which ends when the id changes)
+    // spans two UTC days and the daily rollups can add days together.
+    const visitorId = await deriveVisitorId({
+      salt: context.visitorSalt(utcDay(startedAt)),
+      siteId,
+      ip: clampString(
+        coerceString(
+          requestHeaders["cf-connecting-ip"] ??
+            requestHeaders["x-forwarded-for"] ??
+            "",
+        ),
+        80,
+      ),
+      ua: userAgent,
+    });
+
+    const contextGeoBase = {
+      isEU,
+      country: textField(cf.country, 10),
+      region: textField(cf.region, 128),
+      regionCode: textField(cf.regionCode, 32),
+      city: textField(cf.city, 128),
+      continent: textField(cf.continent, 32),
+      latitude: cityLevelCoordinate(cf.latitude),
+      longitude: cityLevelCoordinate(cf.longitude),
+      timezone: textField(client.timezone || cf.timezone, 120),
+      browser: textField(ua.browser.name, 80),
+      browserVersion: textField(ua.browser.version, 80),
+      os: textField(ua.os.name, 80),
+      osVersion: textField(ua.os.version, 80),
+      deviceType: textField(ua.device.type ?? "desktop", 40),
+    };
+
     const rawReferrerUrl = textField(client.referrerUrl, 2000);
     const rawReferrerHost = safeHostname(rawReferrerUrl);
     const referrerIsSameHostname = isSameHostname(rawReferrerHost, hostname);

@@ -162,9 +162,8 @@ describe("pages report", () => {
       .all(...reads[0]!.bindings)
       .map((row) => String(row.detail))
       .join("\n");
-    expect(plan).toContain(
-      "USING INDEX idx_visits_site_pk_pathname_started_at",
-    );
+    expect(plan).toContain("USING INDEX idx_visits_site_pk_started_at");
+    expect(plan).not.toMatch(/^SCAN (v|visits)\b/m);
   });
 
   it("pages through the report with cursors", async () => {

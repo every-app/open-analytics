@@ -241,10 +241,10 @@ describe("dashboard load", () => {
       .prepare(`EXPLAIN QUERY PLAN ${run[0]!.sql}`)
       .all(...run[0]!.bindings)
       .map((row) => String(row.detail));
-    // The page's page views, through the page index, once.
+    // The window's page views, through the site and time index, once.
     expect(plan.filter((detail) => /\b(SCAN|SEARCH) v\b/.test(detail))).toEqual(
       [
-        "SEARCH v USING INDEX idx_visits_site_pk_pathname_started_at (site_pk=? AND pathname=? AND started_at>? AND started_at<?)",
+        "SEARCH v USING INDEX idx_visits_site_pk_started_at (site_pk=? AND started_at>? AND started_at<?)",
       ],
     );
     expect(plan.filter((detail) => /\bvisits\b/.test(detail))).toEqual([]);

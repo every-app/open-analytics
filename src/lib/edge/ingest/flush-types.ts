@@ -17,6 +17,8 @@ export interface IngestFlushContext extends SqlWriter {
   ): Promise<BufferedVisitRow | null>;
   insertBufferedVisitRow(row: BufferedVisitRow): void;
   hasOpenVisitsForVisitor(siteId: string, visitorId: number): boolean;
+  /** Whether a realtime view is connected to hear a push. */
+  hasRealtimeListeners(): boolean;
   pushRealtimeRecord(record: RealtimeSnapshotRecord): Promise<void>;
   /**
    * Owned by the DO invocation boundary.  Flush helpers only report stable

@@ -7,10 +7,12 @@ import {
   currentD1Operation,
   currentInvocationLogger,
   errorLogData,
+  INVOCATION_LOG_SAMPLE_RATE,
   MAX_INVOCATION_LOG_EVENTS,
   measureCurrentExternalFetch,
   runWithD1Operation,
   runWithInvocationLogger,
+  SLOW_INVOCATION_MS,
 } from "@/lib/edge/observability/logger";
 describe("edge observability logger", () => {
   beforeEach(() => {
@@ -125,6 +127,7 @@ describe("edge observability logger", () => {
       source: "worker",
       trigger: "request",
       now: () => 0,
+      random: () => 0,
     });
     success.setRequest({
       route: "healthz",
@@ -137,6 +140,47 @@ describe("edge observability logger", () => {
     expect(console.warn).toHaveBeenCalledOnce();
     expect(console.log).toHaveBeenCalledOnce();
     expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("writes a quiet invocation's record for a sample, and every slow, warning or failed one", () => {
+    const quiet = (options: { durationMs?: number; random: number }) => {
+      let now = 0;
+      const logger = createInvocationLogger({
+        source: "worker",
+        trigger: "request",
+        now: () => now,
+        random: () => options.random,
+      });
+      logger.setRequest({
+        route: "collect",
+        method: "POST",
+        status: 204,
+        outcome: "ok",
+      });
+      now = options.durationMs ?? 3;
+      return logger;
+    };
+
+    // Outside the sample: built and returned, not written.
+    const unsampled = quiet({ random: INVOCATION_LOG_SAMPLE_RATE }).emit();
+    expect(unsampled.request?.status).toBe(204);
+    expect(console.log).not.toHaveBeenCalled();
+
+    quiet({ random: INVOCATION_LOG_SAMPLE_RATE / 2 }).emit();
+    expect(console.log).toHaveBeenCalledOnce();
+
+    quiet({ random: 0.99, durationMs: SLOW_INVOCATION_MS + 1 }).emit();
+    expect(console.log).toHaveBeenCalledTimes(2);
+
+    const warned = quiet({ random: 0.99 });
+    warned.warn("collect.settings_read_failed");
+    warned.emit();
+    expect(console.warn).toHaveBeenCalledOnce();
+
+    const failed = quiet({ random: 0.99 });
+    failed.error("collect.forward_failed");
+    failed.emit();
+    expect(console.error).toHaveBeenCalledOnce();
   });
 
   it("bounds events and ignores invalid counter increments", () => {

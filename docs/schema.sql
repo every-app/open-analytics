@@ -343,8 +343,4 @@ CREATE TABLE "visits" (
   updated_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 
-CREATE INDEX idx_visits_site_pk_pathname_started_at
-  ON visits(site_pk, pathname, started_at);
-CREATE INDEX idx_visits_site_pk_session_started_at
-  ON visits(site_pk, session_id, started_at);
 CREATE INDEX idx_visits_site_pk_started_at ON visits(site_pk, started_at);

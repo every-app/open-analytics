@@ -10,10 +10,8 @@ import { classifyCollectBotTraffic } from "@/lib/edge/collector/bot-protection";
 import { normalizeTrackerUaClientHints } from "@/lib/edge/collector/client-hints";
 import { requestIp } from "@/lib/edge/collector/request-ip";
 import type { InvocationLogger } from "@/lib/edge/observability/logger";
-import {
-  normalizeSiteSettingsKey,
-  readSiteTrackingConfig,
-} from "@/lib/edge/sites/settings-store";
+import { normalizeSiteSettingsKey } from "@/lib/edge/sites/settings-store";
+import { readMemoizedSiteTrackingConfig } from "@/lib/edge/sites/tracking-config-memo";
 import type { Env } from "@/lib/edge/types";
 import type {
   IngestEnvelopePayload,
@@ -272,8 +270,8 @@ async function decideCollectionPolicy(
 
   let settings = null;
   try {
-    // `readSiteTrackingConfig` already caches KV results for 1 hour.
-    settings = await readSiteTrackingConfig(env, siteId);
+    // Kept a minute in the isolate, over the colo's hour-long cache of KV.
+    settings = await readMemoizedSiteTrackingConfig(env, siteId);
   } catch {
     logger?.warn("collect.settings_read_failed");
     settings = null;

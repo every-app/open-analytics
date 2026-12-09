@@ -86,6 +86,7 @@ function createFlushContext(options: {
     readPersistedVisitRow: vi.fn(async () => null),
     insertBufferedVisitRow: vi.fn(),
     hasOpenVisitsForVisitor: vi.fn(() => false),
+    hasRealtimeListeners: vi.fn(() => true),
     pushRealtimeRecord: vi.fn(async () => undefined),
     observability: {
       increment:

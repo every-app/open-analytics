@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleTrackerScriptRequest } from "@/lib/edge/collector/script-endpoint";
 import type * as SiteSettingsStoreModule from "@/lib/edge/sites/settings-store";
 import { readSiteTrackingConfig } from "@/lib/edge/sites/settings-store";
+import { clearSiteTrackingConfigMemo } from "@/lib/edge/sites/tracking-config-memo";
 import type { Env } from "@/lib/edge/types";
 import type { SiteTrackingConfig } from "@/lib/site-settings";
 
@@ -72,6 +73,7 @@ describe("edge script endpoint", () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
     trackerSdk.source = '"use strict";tracker-sdk';
+    clearSiteTrackingConfigMemo();
     readSiteTrackingConfigMock.mockReset();
     readSiteTrackingConfigMock.mockResolvedValue(makeSettings());
   });
@@ -235,7 +237,7 @@ describe("edge script endpoint", () => {
 
     await expect(response.text()).resolves.toContain('"siteId":"site-1",');
     expect(response.headers.get("cache-control")).toBe(
-      "public, max-age=600, s-maxage=600",
+      "public, max-age=3600, s-maxage=3600",
     );
   });
 

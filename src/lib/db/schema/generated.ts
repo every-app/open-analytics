@@ -3295,18 +3295,6 @@ export const schema = {
     primaryKey: ["visit_id"],
     indexes: [
       {
-        name: "idx_visits_site_pk_pathname_started_at",
-        unique: false,
-        columns: ["site_pk", "pathname", "started_at"],
-        partial: false,
-      },
-      {
-        name: "idx_visits_site_pk_session_started_at",
-        unique: false,
-        columns: ["site_pk", "session_id", "started_at"],
-        partial: false,
-      },
-      {
         name: "idx_visits_site_pk_started_at",
         unique: false,
         columns: ["site_pk", "started_at"],

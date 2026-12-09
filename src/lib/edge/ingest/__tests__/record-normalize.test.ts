@@ -837,6 +837,41 @@ describe("normalizeIngestRecord leave and visibility records", () => {
       reason: "invalid_visibility_state",
     });
   });
+
+  it("reads no visitor salt for anything but a page view", async () => {
+    const { context } = makeContext({ visit: makeVisit() });
+    const salts: string[] = [];
+    const counting = {
+      ...context,
+      visitorSalt: (day: string) => {
+        salts.push(day);
+        return testSalt(day);
+      },
+    };
+
+    for (const client of [
+      { kind: "leave", visitId: "visit-1" },
+      { kind: "visibility", visitId: "visit-1", visibilityState: "hidden" },
+      { kind: "custom_event", visitId: "visit-1", eventName: "Signup" },
+    ]) {
+      const { record } = await normalizeIngestRecord(
+        makeEnvelope(client),
+        counting,
+      );
+      expect(record?.kind).toBe(client.kind);
+    }
+    expect(salts).toEqual([]);
+
+    await normalizeIngestRecord(
+      makeEnvelope({
+        kind: "pageview",
+        visitId: "visit-2",
+        hostname: "example.com",
+      }),
+      counting,
+    );
+    expect(salts).toHaveLength(1);
+  });
 });
 describe("normalizeIngestRecord custom event records", () => {
   it("rejects custom events missing visit ids", async () => {

@@ -22,3 +22,13 @@ export function getDurableObjectWebSockets(
 ): WebSocket[] {
   return typeof state.getWebSockets === "function" ? state.getWebSockets() : [];
 }
+
+/**
+ * Whether a realtime view is connected. The queries that only feed realtime
+ * pushes are skipped without one: a view that connects later gets the
+ * buffer's snapshot instead.
+ */
+export function hasDurableObjectWebSockets(state: DurableObjectState): boolean {
+  for (const _socket of getDurableObjectWebSockets(state)) return true;
+  return false;
+}

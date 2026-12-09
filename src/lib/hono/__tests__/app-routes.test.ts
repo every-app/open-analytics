@@ -220,6 +220,8 @@ describe("Hono API app routing", () => {
   });
 
   it("emits one aggregate Worker record with route and query diagnostics", async () => {
+    // A sampled invocation: a quiet one's record is written for a sample.
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     vi.mocked(handleOverviewContract).mockResolvedValueOnce(
       new Response("overview", {
@@ -261,6 +263,7 @@ describe("Hono API app routing", () => {
       }),
     );
     logSpy.mockRestore();
+    randomSpy.mockRestore();
   });
 
   it("adds no-cache headers to private API responses", async () => {

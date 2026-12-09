@@ -216,7 +216,7 @@ describe("visitFilterSql", () => {
     ).toThrow(/internal SQL identifier/);
   });
 
-  it("reaches a page's page views through the page index", () => {
+  it("reaches a page's page views through the site and time index", () => {
     const db = database();
     const predicate = visitFilterSql(
       dsl('page.path eq "/pricing" AND event.name eq "purchase"'),
@@ -232,8 +232,9 @@ describe("visitFilterSql", () => {
       .map((row) => String(row.detail))
       .join("\n");
     expect(plan).toContain(
-      "SEARCH v USING INDEX idx_visits_site_pk_pathname_started_at (site_pk=? AND pathname=? AND started_at>? AND started_at<?)",
+      "SEARCH v USING INDEX idx_visits_site_pk_started_at (site_pk=? AND started_at>? AND started_at<?)",
     );
+    expect(plan).not.toMatch(/^SCAN v\b/m);
   });
 
   it("looks a page view property up by the page view's primary key", () => {

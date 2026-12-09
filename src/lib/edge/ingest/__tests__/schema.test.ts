@@ -2,7 +2,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { initializeIngestSqlSchema } from "@/lib/edge/ingest/schema";
+import {
+  INGEST_SCHEMA_VERSION,
+  initializeIngestSqlSchema,
+} from "@/lib/edge/ingest/schema";
 import type { SqlBinding } from "@/lib/edge/ingest/sql";
 
 const NOW = Date.UTC(2026, 4, 25, 12, 0, 0);
@@ -46,6 +49,27 @@ class SqliteSqlStorage {
     this.db.close();
   }
 }
+
+const CURRENT_BUFFER_INDEXES = [
+  "idx_buffered_custom_events_dirty",
+  "idx_buffered_custom_events_occurred",
+  "idx_buffered_visits_session_started",
+  "idx_buffered_visits_visitor",
+];
+
+/** The page view indexes a Worker from before schema version 1 creates. */
+const VERSION_0_BUFFERED_VISIT_INDEXES_SQL = `
+  CREATE INDEX IF NOT EXISTS idx_buffered_visits_dirty
+    ON buffered_visits(dirty, flush_attempts, started_at);
+  CREATE INDEX IF NOT EXISTS idx_buffered_visits_status_activity
+    ON buffered_visits(status, last_activity_at);
+  CREATE INDEX IF NOT EXISTS idx_buffered_visits_status_hidden_at
+    ON buffered_visits(status, hidden_at);
+  CREATE INDEX IF NOT EXISTS idx_buffered_visits_site_session_status_started
+    ON buffered_visits(site_id, session_id, status, started_at);
+  CREATE INDEX IF NOT EXISTS idx_buffered_visits_site_visitor_status
+    ON buffered_visits(site_id, visitor_id, status);
+`;
 
 function rows<T extends SqlRow = SqlRow>(
   sql: SqliteSqlStorage,
@@ -172,6 +196,53 @@ function createPerRowDeadlineSchema(sql: SqliteSqlStorage): void {
   `);
 }
 
+/**
+ * A buffer as the last Worker before schema version 1 left it: today's
+ * columns in a rowid table, its five page view indexes and no version.
+ */
+function createVersion0Buffer(sql: SqliteSqlStorage): void {
+  const current = new SqliteSqlStorage();
+  initializeIngestSqlSchema(current);
+  const tables = rows<{ name: string; sql: string }>(
+    current,
+    "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name LIKE 'buffered_%'",
+  );
+  current.close();
+  for (const table of tables) {
+    sql.db.exec(table.sql.replace(/\s*WITHOUT ROWID\s*$/i, ""));
+  }
+  sql.db.exec(VERSION_0_BUFFERED_VISIT_INDEXES_SQL);
+  sql.db.exec(`
+    INSERT INTO buffered_visits (
+      visit_id, site_id, visitor_id, session_id, status, started_at,
+      last_activity_at, hidden_at, pathname, hostname, channel, dirty,
+      flush_attempts, last_flush_error, duration_ms, created_at, updated_at
+    ) VALUES
+      ('open-dirty', 'site-1', 11, 21, 'open', ${NOW - 5_000}, ${NOW - 1_000},
+        NULL, '/pricing', 'example.com', 'direct', 1, 0, NULL, NULL,
+        ${NOW - 5_000}, ${NOW - 1_000}),
+      ('hidden-clean', 'site-1', 12, 22, 'open', ${NOW - 9_000},
+        ${NOW - 4_000}, ${NOW - 4_000}, '/', 'example.com', 'organic_search',
+        0, 0, NULL, NULL, ${NOW - 9_000}, ${NOW - 4_000}),
+      ('complete-failing', 'site-1', 11, 21, 'complete', ${NOW - 60_000},
+        ${NOW - 30_000}, NULL, '/blog', 'example.com', 'direct', 1, 3,
+        'D1 busy', 30000, ${NOW - 60_000}, ${NOW - 30_000});
+  `);
+}
+
+function isWithoutRowid(sql: SqliteSqlStorage, table: string): boolean {
+  return rows<{ name: string; wr: number }>(sql, "PRAGMA table_list").some(
+    (row) => row.name === table && row.wr === 1,
+  );
+}
+
+function indexNames(sql: SqliteSqlStorage): string[] {
+  return rows<{ name: string }>(
+    sql,
+    "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_buffered%' ORDER BY name",
+  ).map((index) => index.name);
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
 });
@@ -217,15 +288,7 @@ describe("initializeIngestSqlSchema", () => {
         sql,
         "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_buffered%' ORDER BY name",
       ).map((index) => index.name),
-    ).toEqual([
-      "idx_buffered_custom_events_dirty",
-      "idx_buffered_custom_events_occurred",
-      "idx_buffered_visits_dirty",
-      "idx_buffered_visits_site_session_status_started",
-      "idx_buffered_visits_site_visitor_status",
-      "idx_buffered_visits_status_activity",
-      "idx_buffered_visits_status_hidden_at",
-    ]);
+    ).toEqual(CURRENT_BUFFER_INDEXES);
     // The rows waiting for D1 still wait for it, their failures counted.
     // Each takes its channel and waits for D1 again, as the previous Worker
     // may have written it there without one.
@@ -246,6 +309,103 @@ describe("initializeIngestSqlSchema", () => {
     expect(
       rows(sql, "SELECT event_id, dirty FROM buffered_custom_events"),
     ).toEqual([{ event_id: "dirty-event", dirty: 1 }]);
+    sql.close();
+  });
+
+  it("moves a version 0 buffer's page views to a table without rowids, every row as it was", () => {
+    const sql = new SqliteSqlStorage();
+    createVersion0Buffer(sql);
+    const before = rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id");
+    expect(before).toHaveLength(3);
+    expect(isWithoutRowid(sql, "buffered_visits")).toBe(false);
+    const transaction = vi.fn((migrate: () => void) => migrate());
+
+    initializeIngestSqlSchema(sql, transaction);
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(isWithoutRowid(sql, "buffered_visits")).toBe(true);
+    // Dirty or not, failing or not, open or hidden: each row comes across
+    // unchanged, so the alarm writes and deletes exactly what it would have.
+    expect(
+      rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id"),
+    ).toEqual(before);
+    expect(indexNames(sql)).toEqual(CURRENT_BUFFER_INDEXES);
+    expect(rows(sql, "SELECT version FROM ingest_schema_version")).toEqual([
+      { version: INGEST_SCHEMA_VERSION },
+    ]);
+    sql.close();
+  });
+
+  it("skips the migrations on a buffer at the current version", () => {
+    const sql = new SqliteSqlStorage();
+    createVersion0Buffer(sql);
+    initializeIngestSqlSchema(sql);
+    const transaction = vi.fn((migrate: () => void) => migrate());
+    const exec = vi.spyOn(sql, "exec");
+
+    initializeIngestSqlSchema(sql, transaction);
+
+    expect(transaction).not.toHaveBeenCalled();
+    expect(exec.mock.calls.map(([query]) => query.trim())).toEqual([
+      expect.stringMatching(/^SELECT name FROM sqlite_master/),
+      "SELECT version FROM ingest_schema_version",
+    ]);
+    sql.close();
+  });
+
+  it("migrates again after an older Worker ran on the buffer", () => {
+    const sql = new SqliteSqlStorage();
+    createVersion0Buffer(sql);
+    initializeIngestSqlSchema(sql);
+    // A rollback: the previous Worker creates its indexes again, on the
+    // table without rowids, and leaves the version table as it found it.
+    sql.db.exec(VERSION_0_BUFFERED_VISIT_INDEXES_SQL);
+    const before = rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id");
+    const transaction = vi.fn((migrate: () => void) => migrate());
+
+    initializeIngestSqlSchema(sql, transaction);
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(indexNames(sql)).toEqual(CURRENT_BUFFER_INDEXES);
+    expect(isWithoutRowid(sql, "buffered_visits")).toBe(true);
+    expect(
+      rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id"),
+    ).toEqual(before);
+    sql.close();
+  });
+
+  it("leaves a version 0 buffer as it was when its migration fails", () => {
+    const sql = new SqliteSqlStorage();
+    createVersion0Buffer(sql);
+    const before = rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id");
+    // A transaction as Durable Object storage runs one: a throw rolls back
+    // every statement before it.
+    const transaction = (migrate: () => void) => {
+      sql.db.exec("SAVEPOINT migrate");
+      try {
+        migrate();
+        throw new Error("interrupted");
+      } catch (error) {
+        sql.db.exec("ROLLBACK TO migrate");
+        sql.db.exec("RELEASE migrate");
+        throw error;
+      }
+    };
+
+    expect(() => initializeIngestSqlSchema(sql, transaction)).toThrow(
+      "interrupted",
+    );
+
+    expect(isWithoutRowid(sql, "buffered_visits")).toBe(false);
+    expect(
+      rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id"),
+    ).toEqual(before);
+    expect(indexNames(sql)).toContain("idx_buffered_visits_dirty");
+    initializeIngestSqlSchema(sql);
+    expect(isWithoutRowid(sql, "buffered_visits")).toBe(true);
+    expect(
+      rows(sql, "SELECT * FROM buffered_visits ORDER BY visit_id"),
+    ).toEqual(before);
     sql.close();
   });
 

@@ -6,6 +6,7 @@ import {
 } from "@/lib/edge/collector/collect";
 import type * as SiteSettingsStoreModule from "@/lib/edge/sites/settings-store";
 import { readSiteTrackingConfig } from "@/lib/edge/sites/settings-store";
+import { clearSiteTrackingConfigMemo } from "@/lib/edge/sites/tracking-config-memo";
 import type {
   SiteSettingsJsonValue,
   SiteTrackingConfig,
@@ -130,6 +131,7 @@ async function readForwardedEnvelope() {
 describe("collect route", () => {
   beforeEach(() => {
     vi.useRealTimers();
+    clearSiteTrackingConfigMemo();
     readSiteTrackingConfigMock.mockReset();
     env.INGEST_DO.idFromName.mockReset();
     env.INGEST_DO.get.mockReset();

@@ -535,7 +535,10 @@ export async function finalizeDueVisits(
       visit.visitId,
     );
     if (rowsWritten === 0) continue;
-    if (!context.hasOpenVisitsForVisitor(visit.siteId, visit.visitorId)) {
+    if (
+      context.hasRealtimeListeners() &&
+      !context.hasOpenVisitsForVisitor(visit.siteId, visit.visitorId)
+    ) {
       await pushFinalizedVisitRealtimeEvent(
         context,
         visit,
@@ -598,7 +601,10 @@ async function finalizeHiddenVisits(
       visit.visitId,
     );
     if (rowsWritten === 0) continue;
-    if (!context.hasOpenVisitsForVisitor(visit.siteId, visit.visitorId)) {
+    if (
+      context.hasRealtimeListeners() &&
+      !context.hasOpenVisitsForVisitor(visit.siteId, visit.visitorId)
+    ) {
       await pushFinalizedVisitRealtimeEvent(
         context,
         visit,

@@ -61,6 +61,7 @@ import type { NormalizeResult, StoredOpenVisit } from "./types";
 import { deleteExpiredVisitorSalts, visitorSaltFor } from "./visitor-salts";
 import {
   getDurableObjectWebSockets,
+  hasDurableObjectWebSockets,
   WEBSOCKET_ATTACHMENT_VERSION,
   type WebSocketAttachment,
   websocketCloseCode,
@@ -687,6 +688,7 @@ export class IngestDurableObject extends DurableObject {
   private async pushBufferedCustomEventsForVisit(
     record: NormalizedPageview,
   ): Promise<void> {
+    if (!hasDurableObjectWebSockets(this.doState)) return;
     const pendingEvents = this.sql.sqlAll<{
       eventId: string;
       eventAt: number;
@@ -712,7 +714,6 @@ export class IngestDurableObject extends DurableObject {
     );
 
     for (const pending of pendingEvents) {
-      if (getDurableObjectWebSockets(this.doState).length === 0) continue;
       await this.pushRealtimeRecord({
         id: pending.eventId,
         eventType: pending.eventName,
@@ -912,7 +913,10 @@ export class IngestDurableObject extends DurableObject {
     }
     await this.scheduleFlush(logger);
 
-    if (!hasOpenVisitsForVisitor(this.sql, visit.siteId, visit.visitorId)) {
+    if (
+      hasDurableObjectWebSockets(this.doState) &&
+      !hasOpenVisitsForVisitor(this.sql, visit.siteId, visit.visitorId)
+    ) {
       await this.pushRealtimeRecord({
         id: `leave:${visit.visitId}`,
         eventType: WS_PRESENCE_LEAVE_EVENT,
@@ -1073,6 +1077,7 @@ export class IngestDurableObject extends DurableObject {
   private async pushVisibilityRealtimeRecord(
     record: NormalizedVisibility,
   ): Promise<void> {
+    if (!hasDurableObjectWebSockets(this.doState)) return;
     const visit = await this.getVisitContext(record.siteId, record.visitId);
     if (!visit) return;
 
@@ -1241,6 +1246,7 @@ export class IngestDurableObject extends DurableObject {
       insertBufferedVisitRow: (row) => insertBufferedVisitRow(this.sql, row),
       hasOpenVisitsForVisitor: (siteId: string, visitorId: number) =>
         hasOpenVisitsForVisitor(this.sql, siteId, visitorId),
+      hasRealtimeListeners: () => hasDurableObjectWebSockets(this.doState),
       pushRealtimeRecord: this.pushRealtimeRecord.bind(this),
       observability: logger,
     };

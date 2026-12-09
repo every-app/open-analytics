@@ -1370,7 +1370,7 @@ describe("edge overview D1 queries and handlers", () => {
       ).toHaveLength(1);
       expect(
         plan.some((row) =>
-          row.detail.includes("idx_visits_site_pk_pathname_started_at"),
+          row.detail.includes("idx_visits_site_pk_started_at"),
         ),
       ).toBe(true);
     } finally {
@@ -1636,7 +1636,7 @@ describe("edge overview D1 queries and handlers", () => {
       ).toHaveLength(1);
       expect(
         plan.some((row) =>
-          row.detail.includes("idx_visits_site_pk_pathname_started_at"),
+          row.detail.includes("idx_visits_site_pk_started_at"),
         ),
       ).toBe(true);
     } finally {

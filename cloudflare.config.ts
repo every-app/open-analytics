@@ -37,8 +37,10 @@ export default defineConfig((ctx) => {
       ],
       env: {
         ...worker.env,
-        // How long the Worker caches a site's /script.js response.
-        SCRIPT_CACHE_TTL_SECONDS: bindings.text("600"),
+        // How long browsers and the Worker cache a site's /script.js. A
+        // tracking setting changed meanwhile reaches a browser holding the
+        // script within this time.
+        SCRIPT_CACHE_TTL_SECONDS: bindings.text("3600"),
       },
     },
   };

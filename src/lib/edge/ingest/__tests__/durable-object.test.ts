@@ -669,6 +669,8 @@ function localRows<T extends SqlRow = SqlRow>(
 }
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
+  // Every quiet invocation's record is sampled in, so tests can read it.
+  vi.spyOn(Math, "random").mockReturnValue(0);
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -2934,21 +2936,51 @@ describe("IngestDurableObject", () => {
     ).toEqual(expect.arrayContaining(["revenue_amount", "revenue_currency"]));
   });
 
-  it("reads what the alarm writes and the visit deadlines through indexes", () => {
+  it("keeps page views without rowids and finds a visitor's or a session's through indexes", () => {
     const ctx = createTestDo();
     const plan = (query: string) =>
       localRows<{ detail: string }>(ctx.sql, `EXPLAIN QUERY PLAN ${query}`)
         .map((row) => row.detail)
         .join(" | ");
 
-    const visitFlushPlan = plan(`
-      SELECT visit_id FROM buffered_visits
-      WHERE dirty = 1
-      ORDER BY flush_attempts ASC, started_at ASC
-      LIMIT 100
-    `);
-    expect(visitFlushPlan).toContain("idx_buffered_visits_dirty");
-    expect(visitFlushPlan).not.toContain("TEMP B-TREE");
+    // One row per page view to write, not a row and a visit_id entry.
+    expect(
+      localRows<{ name: string; wr: number }>(ctx.sql, "PRAGMA table_list")
+        .filter((table) => table.name === "buffered_visits")
+        .map((table) => table.wr),
+    ).toEqual([1]);
+    // The session a new page view joins, and the presence check on leave.
+    expect(
+      plan(`
+        SELECT visit_id FROM buffered_visits
+        WHERE site_id = 'site-1' AND visitor_id = 1 AND visit_id != 'v'
+          AND last_activity_at >= 0
+        ORDER BY last_activity_at DESC
+        LIMIT 1
+      `),
+    ).toContain("USING INDEX idx_buffered_visits_visitor (visitor_id=?)");
+    expect(
+      plan(`
+        SELECT 1 FROM buffered_visits
+        WHERE site_id = 'site-1' AND visitor_id = 1 AND status = 'open'
+        LIMIT 1
+      `),
+    ).toContain("USING INDEX idx_buffered_visits_visitor (visitor_id=?)");
+    // The page view before each one the realtime view lists.
+    expect(
+      plan(`
+        SELECT v.visit_id, (
+          SELECT previous.visit_id FROM buffered_visits previous
+          WHERE previous.site_id = v.site_id
+            AND previous.session_id = v.session_id
+            AND previous.started_at < v.started_at
+          ORDER BY previous.started_at DESC, previous.visit_id DESC
+          LIMIT 1
+        ) FROM buffered_visits v
+      `),
+    ).toContain(
+      "USING INDEX idx_buffered_visits_session_started (session_id=? AND started_at<?)",
+    );
     const eventFlushPlan = plan(`
       SELECT event_id FROM buffered_custom_events
       WHERE dirty = 1
@@ -2957,16 +2989,6 @@ describe("IngestDurableObject", () => {
     `);
     expect(eventFlushPlan).toContain("idx_buffered_custom_events_dirty");
     expect(eventFlushPlan).not.toContain("TEMP B-TREE");
-    expect(
-      plan(
-        "SELECT MIN(last_activity_at) FROM buffered_visits WHERE status = 'open'",
-      ),
-    ).toContain("idx_buffered_visits_status_activity");
-    expect(
-      plan(
-        "SELECT MIN(hidden_at) FROM buffered_visits WHERE status = 'hidden_pending' AND hidden_at IS NOT NULL",
-      ),
-    ).toContain("idx_buffered_visits_status_hidden_at");
   });
 
   it("writes every custom event whose page view is in D1 in one alarm", async () => {
@@ -3151,6 +3173,109 @@ describe("IngestDurableObject", () => {
         ]),
       }),
     );
+  });
+
+  it("tells a connected dashboard when the alarm closes a visitor's last page", async () => {
+    const ctx = createTestDo();
+    const dashboard = new FakeWebSocket();
+    ctx.state.acceptWebSocket(dashboard as unknown as WebSocket);
+    // Visitor 1's page timed out; visitor 2's page hid long ago; visitor 3
+    // has a timed-out page and another still open.
+    insertBufferedVisit(ctx.sql, {
+      visit_id: "timed-out",
+      visitor_id: 1,
+      session_id: 11,
+      started_at: NOW - VISIT_TIMEOUT_MS - 60_000,
+      last_activity_at: NOW - VISIT_TIMEOUT_MS - 1,
+      dirty: 0,
+    });
+    insertBufferedVisit(ctx.sql, {
+      visit_id: "hidden-away",
+      visitor_id: 2,
+      session_id: 22,
+      status: "hidden_pending",
+      started_at: NOW - RECENT_EVENT_RETENTION_MS - 120_000,
+      last_activity_at: NOW - RECENT_EVENT_RETENTION_MS - 60_000,
+      hidden_at: NOW - RECENT_EVENT_RETENTION_MS - 60_000,
+      dirty: 0,
+    });
+    insertBufferedVisit(ctx.sql, {
+      visit_id: "timed-out-but-back",
+      visitor_id: 3,
+      session_id: 33,
+      started_at: NOW - VISIT_TIMEOUT_MS - 60_000,
+      last_activity_at: NOW - VISIT_TIMEOUT_MS - 1,
+      dirty: 0,
+    });
+    insertBufferedVisit(ctx.sql, {
+      visit_id: "still-open",
+      visitor_id: 3,
+      session_id: 34,
+      started_at: NOW - 1_000,
+      last_activity_at: NOW - 1_000,
+      dirty: 0,
+    });
+    await ctx.state.storage.setAlarm(NOW);
+
+    await ctx.object.alarm();
+
+    const leaves = dashboard.sent
+      .map((payload) => JSON.parse(payload))
+      .filter((message) => message.data?.eventType === "__presence_leave")
+      .map((message) => message.data.visitId)
+      .sort();
+    expect(leaves).toEqual(["hidden-away", "timed-out"]);
+  });
+
+  it("runs no realtime lookups while no dashboard listens", async () => {
+    const ctx = createTestDo();
+    const queries: string[] = [];
+    const originalExec = ctx.sql.exec.bind(ctx.sql);
+    vi.spyOn(ctx.sql, "exec").mockImplementation(
+      (query: string, ...bindings: SqlBinding[]) => {
+        queries.push(query.replace(/\s+/g, " "));
+        return originalExec(query, ...bindings);
+      },
+    );
+
+    for (const payload of [
+      {
+        visitId: "quiet-visit",
+        startedAt: NOW - 1_000,
+        timestamp: NOW - 1_000,
+      },
+      {
+        kind: "custom_event" as const,
+        visitId: "quiet-visit",
+        eventName: "Quiet Event",
+        timestamp: NOW - 900,
+      },
+      {
+        kind: "visibility" as const,
+        visitId: "quiet-visit",
+        visibilityState: "hidden" as const,
+        timestamp: NOW - 800,
+      },
+      { kind: "leave" as const, visitId: "quiet-visit", timestamp: NOW },
+    ]) {
+      expect((await postIngest(ctx.object, envelope(payload))).status).toBe(
+        202,
+      );
+    }
+
+    // Whether the visitor still has a page open only decides a presence
+    // message, so nobody listening means nobody asks.
+    expect(
+      queries.filter((query) =>
+        /visitor_id = \? AND status = 'open'/.test(query),
+      ),
+    ).toEqual([]);
+    expect(
+      localRows(
+        ctx.sql,
+        "SELECT visit_id, status FROM buffered_visits WHERE visit_id = 'quiet-visit'",
+      ),
+    ).toEqual([{ visit_id: "quiet-visit", status: "complete" }]);
   });
 
   it("ignores leave updates that lose the open-visit race", async () => {

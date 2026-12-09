@@ -24,8 +24,12 @@ function sqlMetric(value: unknown): number | undefined {
 export class IngestSqlAccess {
   constructor(private readonly doState: DurableObjectState) {}
 
+  /** Migrates the buffer, all of it or none, before the object serves. */
   initializeSchema(): void {
-    initializeIngestSqlSchema(this.doState.storage.sql);
+    const storage = this.doState.storage;
+    initializeIngestSqlSchema(storage.sql, (migrate) =>
+      storage.transactionSync(migrate),
+    );
   }
 
   sqlAll<T>(query: string, ...bindings: SqlBinding[]): T[] {

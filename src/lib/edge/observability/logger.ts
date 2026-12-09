@@ -4,6 +4,14 @@ export const OBSERVABILITY_LOG_VERSION = 1 as const;
 // One record is emitted for each invocation. Keep this comfortably below the
 // Workers log-size limit while preserving the start/end pair for real work.
 export const MAX_INVOCATION_LOG_EVENTS = 512;
+/**
+ * The share of quiet invocations whose record is written: those that
+ * succeeded within SLOW_INVOCATION_MS and logged no warning or error. Every
+ * other record is written. Workers Observability bills each logged byte.
+ */
+export const INVOCATION_LOG_SAMPLE_RATE = 0.02;
+/** An invocation slower than this always writes its record. */
+export const SLOW_INVOCATION_MS = 500;
 const MAX_LOG_VALUE_LENGTH = 160;
 const MAX_ERROR_LOG_VALUE_LENGTH = 4_096;
 
@@ -181,6 +189,8 @@ export interface CreateInvocationLoggerOptions {
   startedAt?: string;
   now?: () => number;
   maxEvents?: number;
+  /** Draws the sample for a quiet invocation's record: [0, 1). */
+  random?: () => number;
 }
 
 function defaultNow(): number {
@@ -211,20 +221,40 @@ function resolveMaxEvents(value: number | undefined): number {
   return Math.min(value, MAX_INVOCATION_LOG_EVENTS);
 }
 
-function consoleFor(record: InvocationLogRecord): typeof console.log {
+function severityOf(record: InvocationLogRecord): InvocationLogLevel {
   if (record.request?.status !== undefined && record.request.status >= 500) {
-    return console.error;
+    return "error";
   }
   if (record.logs.some((event) => event.level === "error")) {
-    return console.error;
+    return "error";
   }
   if (record.request?.status !== undefined && record.request.status >= 400) {
-    return console.warn;
+    return "warn";
   }
   if (record.logs.some((event) => event.level === "warn")) {
-    return console.warn;
+    return "warn";
   }
+  return "info";
+}
+
+function consoleFor(level: InvocationLogLevel): typeof console.log {
+  if (level === "error") return console.error;
+  if (level === "warn") return console.warn;
   return console.log;
+}
+
+/**
+ * Whether an invocation's record is written: always for an error, a
+ * warning, a 4xx or 5xx response or a slow invocation; otherwise for a
+ * sample of INVOCATION_LOG_SAMPLE_RATE.
+ */
+export function shouldWriteInvocationRecord(
+  record: InvocationLogRecord,
+  random: () => number = Math.random,
+): boolean {
+  if (severityOf(record) !== "info") return true;
+  if (record.performance.durationMs > SLOW_INVOCATION_MS) return true;
+  return random() < INVOCATION_LOG_SAMPLE_RATE;
 }
 
 export interface InvocationLogger {
@@ -248,6 +278,10 @@ export interface InvocationLogger {
   ): void;
   recordDoSqlOperation(metrics: InvocationDoSqlMetrics): void;
   build(): InvocationLogRecord;
+  /**
+   * Builds the invocation's record, once, and writes it to the console when
+   * shouldWriteInvocationRecord keeps it.
+   */
   emit(): InvocationLogRecord;
   emitWhenComplete(): Promise<InvocationLogRecord>;
 }
@@ -298,6 +332,7 @@ export function createInvocationLogger(
   options: CreateInvocationLoggerOptions,
 ): InvocationLogger {
   const now = options.now ?? defaultNow;
+  const random = options.random ?? Math.random;
   const startedAt = options.startedAt ?? new Date().toISOString();
   const startedAtMs = now();
   const maxEvents = resolveMaxEvents(options.maxEvents);
@@ -535,7 +570,9 @@ export function createInvocationLogger(
     emit() {
       if (emitted) return emitted;
       emitted = build();
-      consoleFor(emitted)(emitted);
+      if (shouldWriteInvocationRecord(emitted, random)) {
+        consoleFor(severityOf(emitted))(emitted);
+      }
       return emitted;
     },
     async emitWhenComplete() {

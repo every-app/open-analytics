@@ -85,10 +85,26 @@ const DROPPED_BUFFERED_CUSTOM_EVENT_COLUMNS = [
 ] as const;
 
 /**
+ * The buffer's page view indexes before version 1. Each status, visibility
+ * or flush change of a page view rewrote several of them, and the platform
+ * bills every index entry a write touches. A Worker from before version 1
+ * creates them again on its first run, so finding one means that Worker ran
+ * after this one (a rollback) and the schema is migrated again.
+ */
+const PRE_VERSION_1_BUFFERED_VISIT_INDEXES = [
+  "idx_buffered_visits_dirty",
+  "idx_buffered_visits_status_activity",
+  "idx_buffered_visits_status_hidden_at",
+  "idx_buffered_visits_site_session_status_started",
+  "idx_buffered_visits_site_visitor_status",
+] as const;
+
+/**
  * Indexes of earlier versions. The deadline indexes go first, as SQLite
  * can't drop an indexed column.
  */
 const DROPPED_INDEXES = [
+  ...PRE_VERSION_1_BUFFERED_VISIT_INDEXES,
   "idx_buffered_visits_dirty_updated",
   "idx_buffered_visits_status_last_activity",
   "idx_buffered_visits_site_visit_status",
@@ -180,7 +196,11 @@ function classifyBufferedVisitChannels(sql: DurableObjectSqlStorage): void {
   }
 }
 
-/** A buffered page view's columns, its ids the integers D1 keeps. */
+/**
+ * A buffered page view's columns, its ids the integers D1 keeps. The table
+ * is WITHOUT ROWID: its rows are stored by visit_id, so a page view is one
+ * row to write, not a row plus a visit_id index entry.
+ */
 const BUFFERED_VISITS_COLUMNS_SQL = `
   visit_id TEXT PRIMARY KEY,
   site_id TEXT NOT NULL,
@@ -236,6 +256,10 @@ const BUFFERED_VISITS_COLUMNS_SQL = `
   updated_at INTEGER NOT NULL
 `;
 
+function createBufferedVisitsTableSql(tableName: string): string {
+  return `CREATE TABLE IF NOT EXISTS ${tableName} (${BUFFERED_VISITS_COLUMNS_SQL}) WITHOUT ROWID`;
+}
+
 /**
  * Page views buffered with hex visitor and session ids get the integers
  * ingest now derives, by the same mapping (idFromSha256Hex), and are written
@@ -248,9 +272,8 @@ function convertBufferedVisitIds(sql: DurableObjectSqlStorage): void {
     (column) => column.name === "visitor_id",
   );
   if (visitorId?.type === "INTEGER") return;
-  sql.exec(
-    `CREATE TABLE buffered_visits_next (${BUFFERED_VISITS_COLUMNS_SQL})`,
-  );
+  sql.exec("DROP TABLE IF EXISTS buffered_visits_next");
+  sql.exec(createBufferedVisitsTableSql("buffered_visits_next"));
   // The columns both tables have; the others take their defaults.
   const kept = tableColumnNames(sql, "buffered_visits");
   const columns = tableColumns(sql, "buffered_visits_next")
@@ -282,10 +305,112 @@ function convertBufferedVisitIds(sql: DurableObjectSqlStorage): void {
   sql.exec("ALTER TABLE buffered_visits_next RENAME TO buffered_visits");
 }
 
-export function initializeIngestSqlSchema(sql: DurableObjectSqlStorage): void {
+function isWithoutRowid(
+  sql: DurableObjectSqlStorage,
+  tableName: string,
+): boolean {
+  const tables = sql.exec("PRAGMA table_list").toArray() as Array<{
+    name?: string;
+    wr?: number;
+  }>;
+  return tables.some((table) => table.name === tableName && table.wr === 1);
+}
+
+/**
+ * A buffer from before version 1 keeps its page views in a rowid table: it
+ * is rebuilt WITHOUT ROWID with every row as it is, dirty or not, in one
+ * statement. Its old indexes go with the old table.
+ */
+function rebuildBufferedVisitsWithoutRowid(sql: DurableObjectSqlStorage): void {
+  if (isWithoutRowid(sql, "buffered_visits")) return;
+  sql.exec("DROP TABLE IF EXISTS buffered_visits_next");
+  sql.exec(createBufferedVisitsTableSql("buffered_visits_next"));
+  // The columns both tables have; the others take their defaults.
+  const kept = tableColumnNames(sql, "buffered_visits");
+  const columns = tableColumns(sql, "buffered_visits_next")
+    .map((column) => column.name!)
+    .filter((column) => kept.has(column))
+    .join(", ");
   sql.exec(
-    `CREATE TABLE IF NOT EXISTS buffered_visits (${BUFFERED_VISITS_COLUMNS_SQL})`,
+    `INSERT INTO buffered_visits_next (${columns})
+     SELECT ${columns} FROM buffered_visits`,
   );
+  sql.exec("DROP TABLE buffered_visits");
+  sql.exec("ALTER TABLE buffered_visits_next RENAME TO buffered_visits");
+}
+
+/**
+ * The schema version this Worker migrates the buffer to. A Durable Object
+ * that records it skips the migrations below on a cold start; one that
+ * records another version, or none, runs them all. Each is idempotent, so
+ * running them on any earlier shape, or again, ends in the same schema.
+ * Bump it with every change to the migrations.
+ */
+export const INGEST_SCHEMA_VERSION = 1;
+
+/**
+ * Durable Object SQLite refuses PRAGMA user_version, so a one-row table
+ * holds the version.
+ */
+const SCHEMA_VERSION_TABLE = "ingest_schema_version";
+
+/**
+ * Whether the buffer is at this Worker's version: it records the version,
+ * and no Worker from before the version table has run on it since (one
+ * would have created its page view indexes again).
+ */
+function isCurrentSchema(sql: DurableObjectSqlStorage): boolean {
+  const names = [SCHEMA_VERSION_TABLE, ...PRE_VERSION_1_BUFFERED_VISIT_INDEXES];
+  const found = new Set(
+    (
+      sql
+        .exec(
+          `SELECT name FROM sqlite_master WHERE name IN (${names.map(() => "?").join(", ")})`,
+          ...names,
+        )
+        .toArray() as Array<{ name: string }>
+    ).map((row) => row.name),
+  );
+  if (!found.has(SCHEMA_VERSION_TABLE)) return false;
+  if (PRE_VERSION_1_BUFFERED_VISIT_INDEXES.some((name) => found.has(name))) {
+    return false;
+  }
+  const row = sql
+    .exec(`SELECT version FROM ${SCHEMA_VERSION_TABLE}`)
+    .toArray()[0] as { version?: number } | undefined;
+  return row?.version === INGEST_SCHEMA_VERSION;
+}
+
+function recordSchemaVersion(sql: DurableObjectSqlStorage): void {
+  sql.exec(
+    `CREATE TABLE IF NOT EXISTS ${SCHEMA_VERSION_TABLE} (version INTEGER NOT NULL)`,
+  );
+  sql.exec(`DELETE FROM ${SCHEMA_VERSION_TABLE}`);
+  sql.exec(
+    `INSERT INTO ${SCHEMA_VERSION_TABLE} (version) VALUES (?)`,
+    INGEST_SCHEMA_VERSION,
+  );
+}
+
+/**
+ * Brings the buffer to this Worker's schema. A Durable Object at the
+ * current version runs two small queries and returns; any other runs every
+ * migration inside `transaction`, so a failure leaves its rows as they were
+ * for the next start.
+ */
+export function initializeIngestSqlSchema(
+  sql: DurableObjectSqlStorage,
+  transaction: (migrate: () => void) => void = (migrate) => migrate(),
+): void {
+  if (isCurrentSchema(sql)) return;
+  transaction(() => {
+    migrateIngestSqlSchema(sql);
+    recordSchemaVersion(sql);
+  });
+}
+
+function migrateIngestSqlSchema(sql: DurableObjectSqlStorage): void {
+  sql.exec(createBufferedVisitsTableSql("buffered_visits"));
   ensureColumn(sql, "buffered_visits", "hidden_at", "INTEGER");
   ensureColumn(sql, "buffered_visits", "properties_json", "TEXT");
   ensureColumn(
@@ -342,6 +467,7 @@ export function initializeIngestSqlSchema(sql: DurableObjectSqlStorage): void {
   }
   // Its indexes go with the old table and are created again below.
   convertBufferedVisitIds(sql);
+  rebuildBufferedVisitsWithoutRowid(sql);
   // Page views buffered before ingest rounded coordinates round here, so
   // neither the realtime view nor a later flush carries finer ones.
   sql.exec(`
@@ -350,29 +476,23 @@ export function initializeIngestSqlSchema(sql: DurableObjectSqlStorage): void {
       WHERE latitude <> ROUND(latitude, 1) OR longitude <> ROUND(longitude, 1)
     `);
 
-  // What the alarm writes to D1, oldest first, with rows that failed before
-  // last.
+  // Only columns no UPDATE changes are indexed, so an index entry is
+  // written when a page view is buffered and when it is deleted, never on
+  // its status, visibility or flush changes. The queries by status, by
+  // deadline and of dirty rows scan the table instead: it holds only a
+  // site's open page views and its recently finished ones.
+  //
+  // A page view's visitor: the session a new page view joins, and whether
+  // the visitor still has a page view open.
   sql.exec(`
-      CREATE INDEX IF NOT EXISTS idx_buffered_visits_dirty
-      ON buffered_visits(dirty, flush_attempts, started_at)
+      CREATE INDEX IF NOT EXISTS idx_buffered_visits_visitor
+      ON buffered_visits(visitor_id)
     `);
-  // Visit timeouts, the active visits of the realtime view and the finished
-  // ones cleanup deletes.
+  // A session's page views by start: the page view before each one in the
+  // realtime view. Without it, that is a scan per page view listed.
   sql.exec(`
-      CREATE INDEX IF NOT EXISTS idx_buffered_visits_status_activity
-      ON buffered_visits(status, last_activity_at)
-    `);
-  sql.exec(`
-      CREATE INDEX IF NOT EXISTS idx_buffered_visits_status_hidden_at
-      ON buffered_visits(status, hidden_at)
-    `);
-  sql.exec(`
-      CREATE INDEX IF NOT EXISTS idx_buffered_visits_site_session_status_started
-      ON buffered_visits(site_id, session_id, status, started_at)
-    `);
-  sql.exec(`
-      CREATE INDEX IF NOT EXISTS idx_buffered_visits_site_visitor_status
-      ON buffered_visits(site_id, visitor_id, status)
+      CREATE INDEX IF NOT EXISTS idx_buffered_visits_session_started
+      ON buffered_visits(session_id, started_at)
     `);
   sql.exec(`
       CREATE INDEX IF NOT EXISTS idx_buffered_custom_events_dirty

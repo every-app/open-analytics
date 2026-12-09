@@ -157,8 +157,6 @@ function createSqliteEventEnv(): { env: Env; d1: SqliteD1Database } {
       ON custom_events(site_pk, event_name_id, occurred_at, event_pk);
     CREATE INDEX idx_custom_events_site_pk_time
       ON custom_events(site_pk, occurred_at, event_pk);
-    CREATE INDEX idx_visits_site_pk_session_started_at
-      ON visits(site_pk, session_id, started_at, visit_id);
     CREATE INDEX idx_visits_site_pk_started_at
       ON visits(site_pk, started_at);
   `);
@@ -594,9 +592,12 @@ describe("event detail D1 SQL", () => {
       const entryExitPlan = d1.database
         .prepare(`EXPLAIN QUERY PLAN ${cardQuery.sql}`)
         .all(...cardQuery.bindings) as Array<{ detail: string }>;
-      expect(entryExitPlan.map((row) => row.detail).join("\n")).toContain(
-        "idx_visits_site_pk_session_started_at",
-      );
+      // The window's page views, joined to the events' sessions.
+      const entryExitDetails = entryExitPlan
+        .map((row) => row.detail)
+        .join("\n");
+      expect(entryExitDetails).toContain("idx_visits_site_pk_started_at");
+      expect(entryExitDetails).not.toMatch(/^SCAN (v|visits)\b/m);
     } finally {
       d1.close();
     }
