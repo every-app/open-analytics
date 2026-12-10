@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Button } from "@insightflare/ui/button";
 
+import { Btn } from "@/components/optic";
 import {
   SettingsCard,
   SettingsRow,
@@ -27,6 +27,7 @@ export function DangerRow({
   label,
   description,
   action,
+  actionLabel,
   disabled = false,
   onClick,
 }: {
@@ -34,20 +35,22 @@ export function DangerRow({
   description: ReactNode;
   /** The button's label, the verb of the confirmation that follows. */
   action: ReactNode;
+  /** The button's accessible name, naming the thing, as OpenSEO's do. */
+  actionLabel?: string;
   disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <SettingsRow label={label} description={description}>
-      <Button
-        type="button"
-        variant="outline"
-        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+      <Btn
+        variant="danger"
+        size="sm"
         disabled={disabled}
+        aria-label={actionLabel}
         onClick={onClick}
       >
         {action}
-      </Button>
+      </Btn>
     </SettingsRow>
   );
 }

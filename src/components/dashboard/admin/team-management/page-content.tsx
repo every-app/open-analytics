@@ -1,17 +1,17 @@
 import { Button } from "@insightflare/ui/button";
-import { PageHeading } from "@insightflare/ui/page-heading";
-import { GlobeIcon, PlusIcon } from "lucide-react";
+import { GlobeHemisphereWestIcon, PlusIcon } from "@phosphor-icons/react";
 
-import { EmptyState } from "@/components/common/empty-state";
 import { CreateSiteDialog } from "@/components/dashboard/admin/create-site-dialog";
+import { AppPageHead } from "@/components/dashboard/shell/page-head";
+import { Panel, SectionMessage } from "@/components/optic";
 
 import { useTeamManagementContext } from "./context";
 import { GetStartedCard } from "./get-started-card";
 import { TeamManagementSitesPanel } from "./sites-panel";
 
 /**
- * All sites. Before the first site it's one empty state that anyone in the
- * organization adds a site from.
+ * All sites. Before the first site it's one first-run message (Optic's
+ * page-sized SectionMessage) that the organization's admins add a site from.
  */
 export function TeamManagementPageContent() {
   const {
@@ -28,7 +28,7 @@ export function TeamManagementPageContent() {
 
   const addSiteButton = canManageSites ? (
     <Button type="button" onClick={openCreateSiteDialog}>
-      <PlusIcon data-icon="inline-start" />
+      <PlusIcon aria-hidden />
       {copy.addSite}
     </Button>
   ) : null;
@@ -43,24 +43,29 @@ export function TeamManagementPageContent() {
 
   if (!isPageDataLoading && dashboardSites.length === 0) {
     return (
-      <>
-        <EmptyState
-          media="rows"
-          icon={GlobeIcon}
-          title={canManageSites ? copy.noSitesTitle : copy.memberNoSitesTitle}
-          description={
-            canManageSites ? undefined : copy.memberNoSitesDescription
-          }
-          action={addSiteButton}
-        />
+      <div className="oa-stack">
+        <AppPageHead title={messages.teamManagement.sites.title} />
+        <Panel labelledBy="no-sites-title">
+          <SectionMessage
+            size="page"
+            icon={GlobeHemisphereWestIcon}
+            titleId="no-sites-title"
+            title={canManageSites ? copy.noSitesTitle : copy.memberNoSitesTitle}
+            actions={addSiteButton}
+          >
+            {canManageSites
+              ? copy.noSitesDescription
+              : copy.memberNoSitesDescription}
+          </SectionMessage>
+        </Panel>
         {createSiteDialog}
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeading
+    <div className="oa-stack">
+      <AppPageHead
         title={messages.teamManagement.sites.title}
         actions={addSiteButton}
       />

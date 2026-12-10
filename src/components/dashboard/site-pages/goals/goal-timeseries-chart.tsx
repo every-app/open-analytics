@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { dashedKey } from "@/components/dashboard/charts/dashed-key";
 import {
   addZonedInterval,
   startOfZonedInterval,
@@ -31,6 +32,9 @@ import type { GoalTimeseriesPoint } from "@/lib/dashboard-api/client/edge";
 import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
+
+const PreviousSessionsKey = dashedKey("var(--color-chart-1)");
+const PreviousVisitorsKey = dashedKey("var(--color-chart-3)");
 interface GoalChartMetric {
   converted: number;
   rate: number;
@@ -115,6 +119,16 @@ function createGoalComparisonChartData(
     };
   });
 }
+/** The rates the chart draws, current and compared. */
+const RATE_KEYS = [
+  "visitorsRate",
+  "sessionsRate",
+  "comparisonVisitorsRate",
+  "comparisonSessionsRate",
+] as const;
+/** The axis tops a rate snaps up to, as fractions of 1. */
+const RATE_AXIS_TOPS = [0.02, 0.04, 0.08, 0.1, 0.2, 0.4, 0.6, 0.8, 1];
+
 export function normalizeGoalTimeseries(
   points: readonly GoalTimeseriesPoint[],
   from: number,
@@ -320,9 +334,22 @@ export function GoalTimeseriesChart({
     () => createChartAxisDateFormatter(locale, interval, timeZone, "regular"),
     [interval, locale, timeZone],
   );
+  // The axis fits the rates, so a 5% rate isn't a flat line along 0.
+  const yAxisTicks = useMemo(() => {
+    let peak = 0;
+    for (const point of chartData) {
+      const rates: Partial<Record<(typeof RATE_KEYS)[number], number>> = point;
+      for (const key of RATE_KEYS) {
+        const value = Number(rates[key]);
+        if (Number.isFinite(value)) peak = Math.max(peak, value);
+      }
+    }
+    const top = RATE_AXIS_TOPS.find((candidate) => peak <= candidate) ?? 1;
+    return [0, top / 4, top / 2, (top * 3) / 4, top];
+  }, [chartData]);
   const yAxisLabels = useMemo(
-    () => [0, 0.25, 0.5, 0.75, 1].map((value) => percentFormat(locale, value)),
-    [locale],
+    () => yAxisTicks.map((value) => percentFormat(locale, value)),
+    [locale, yAxisTicks],
   );
   const yAxisWidth = useMemo(
     () => calculateChartYAxisWidth(yAxisLabels, 4),
@@ -350,13 +377,17 @@ export function GoalTimeseriesChart({
             },
             ...(hasComparison
               ? {
+                  // Each previous period keeps its measure's colour, dashed:
+                  // colour names the measure, the dash the period.
                   comparisonSessionsRate: {
                     label: `${comparisonLabel} · ${labels.sessions}`,
-                    color: "var(--color-chart-secondary-1)",
+                    color: "var(--color-chart-1)",
+                    icon: PreviousSessionsKey,
                   },
                   comparisonVisitorsRate: {
                     label: `${comparisonLabel} · ${labels.visitors}`,
-                    color: "var(--color-chart-secondary-3)",
+                    color: "var(--color-chart-3)",
+                    icon: PreviousVisitorsKey,
                   },
                 }
               : {}),
@@ -418,7 +449,8 @@ export function GoalTimeseriesChart({
             />
             <YAxis
               width={yAxisWidth}
-              domain={[0, 1]}
+              domain={[0, yAxisTicks[yAxisTicks.length - 1] ?? 1]}
+              ticks={yAxisTicks}
               tickFormatter={(value) => percentFormat(locale, Number(value))}
               tickLine={false}
               axisLine={false}
@@ -471,6 +503,7 @@ export function GoalTimeseriesChart({
                     dataKey="comparisonVisitorsRate"
                     type="linear"
                     stroke="var(--color-comparisonVisitorsRate)"
+                    strokeDasharray="4 3"
                     fill="none"
                     strokeWidth={1.5}
                     dot={false}
@@ -482,6 +515,7 @@ export function GoalTimeseriesChart({
                     dataKey="comparisonSessionsRate"
                     type="linear"
                     stroke="var(--color-comparisonSessionsRate)"
+                    strokeDasharray="4 3"
                     fill="none"
                     strokeWidth={1.5}
                     dot={false}

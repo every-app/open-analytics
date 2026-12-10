@@ -1,6 +1,5 @@
 import { AutoResizer } from "@insightflare/ui/auto-resizer";
 import { AutoTransition } from "@insightflare/ui/auto-transition";
-import { Button } from "@insightflare/ui/button";
 import {
   Card,
   CardContent,
@@ -10,8 +9,9 @@ import {
 import type { MetricSummaryItem } from "@insightflare/ui/metric-summary-grid";
 import { MetricSummaryGrid } from "@insightflare/ui/metric-summary-grid";
 import { Skeleton } from "@insightflare/ui/skeleton";
-import { ArrowRightIcon, PencilIcon, Trash2Icon } from "lucide-react";
 
+import { DetailCloseButton } from "@/components/dashboard/site-pages/common/detail-close-button";
+import { EditDeleteActions } from "@/components/dashboard/site-pages/common/edit-delete-actions";
 import {
   intlLocale,
   numberFormat,
@@ -44,10 +44,12 @@ function updatedLabel(
 ): string {
   const date = new Date(timestampSeconds * 1000);
   if (!Number.isFinite(date.getTime())) return labels.updated;
+  // "Nov 9", with the year only when it isn't this year (OpenSEO's style).
+  const thisYear = date.getFullYear() === new Date().getFullYear();
   return `${labels.updated} ${new Intl.DateTimeFormat(intlLocale(locale), {
     month: "short",
     day: "numeric",
-    year: "numeric",
+    year: thisYear ? undefined : "numeric",
   }).format(date)}`;
 }
 function FunnelStepValue({
@@ -82,7 +84,10 @@ function FunnelStepValue({
           {loading ? (
             <Skeleton key="loading" className="h-4 w-14" />
           ) : (
-            <p key="ready" className="font-mono">
+            <p
+              key="ready"
+              className="text-sm font-medium text-foreground tabular-nums"
+            >
               {value}
             </p>
           )}
@@ -170,11 +175,12 @@ function FunnelStepRow({
 
   return (
     <div className="block w-full min-w-0 border-b last:border-b-0">
-      <div className="flex min-w-0 gap-3 p-4">
-        <div className="flex aspect-square min-h-8 shrink-0 self-stretch items-center justify-center border bg-muted/40 font-mono text-xs text-muted-foreground">
+      <div className="flex min-w-0 gap-3 px-[var(--o-pad,20px)] py-4">
+        {/* The step's number, as Optic counts: a small counter. */}
+        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[var(--o-fill,var(--muted))] text-xs leading-none font-semibold text-muted-foreground shadow-[inset_0_0_0_1px_var(--o-line-2,transparent)] tabular-nums">
           {numberFormat(locale, index + 1)}
-        </div>
-        <div className="grid min-w-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+        </span>
+        <div className="grid min-w-0 flex-1 gap-x-8 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0 space-y-2">
             <AutoTransition
               initial={false}
@@ -205,14 +211,14 @@ function FunnelStepRow({
                   duration={0.18}
                   type="fade"
                   presenceMode="wait"
-                  className="h-3 overflow-hidden bg-muted"
+                  className="h-2 overflow-hidden rounded-full bg-[var(--o-fill,var(--muted))]"
                 >
                   {loading ? (
                     <Skeleton key="loading" className="h-full w-full" />
                   ) : (
                     <div
                       key="ready"
-                      className="h-full bg-primary transition-[width] motion-reduce:transition-none"
+                      className="h-full rounded-full bg-[var(--chart-1)] transition-[width] motion-reduce:transition-none"
                       style={{ width }}
                     />
                   )}
@@ -228,7 +234,7 @@ function FunnelStepRow({
                     duration={0.18}
                     type="fade"
                     presenceMode="wait"
-                    className="h-1 overflow-hidden bg-muted"
+                    className="h-1 overflow-hidden rounded-full bg-[var(--o-fill,var(--muted))]"
                   >
                     {comparisonLoading ? (
                       <Skeleton
@@ -238,7 +244,7 @@ function FunnelStepRow({
                     ) : comparisonAnalysisStep ? (
                       <div
                         key="comparison-ready"
-                        className="h-full bg-warning/80 transition-[width] motion-reduce:transition-none"
+                        className="h-full rounded-full bg-[var(--chart-secondary)] transition-[width] motion-reduce:transition-none"
                         style={{ width: comparisonWidth }}
                       />
                     ) : (
@@ -253,7 +259,9 @@ function FunnelStepRow({
               </div>
             </AutoResizer>
           </div>
-          <div className="grid min-w-0 grid-cols-2 gap-3 text-xs">
+          {/* Four figures: two up on a phone, in a row beside the bar on a
+              wide screen, each label on one line. */}
+          <div className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-[repeat(4,auto)] sm:justify-start [&_p:first-child]:whitespace-nowrap">
             <div>
               <p className="text-muted-foreground">
                 {funnelMetricLabel(labels, metric)}
@@ -286,8 +294,6 @@ function FunnelStepRow({
                 hasComparison={hasComparison}
               />
             </div>
-          </div>
-          <div className="grid min-w-0 grid-cols-2 gap-3 text-xs">
             <div>
               <p className="text-muted-foreground">{labels.stepConversion}</p>
               <FunnelStepValue
@@ -487,8 +493,9 @@ function FunnelDetailContent({
 
   return (
     <div className="min-w-0 space-y-6 p-4 md:p-6">
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0 space-y-2">
+      {/* On phones the × stays beside the title, and Edit and ⋯ go under it. */}
+      <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 space-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <AutoTransition
               initial={false}
@@ -525,37 +532,22 @@ function FunnelDetailContent({
           </AutoTransition>
         </div>
         {canManage ? (
-          <div className="flex items-center justify-end gap-2 self-center">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading}
-              onClick={() => onEdit(funnel)}
-            >
-              <PencilIcon data-icon="inline-start" />
-              {labels.edit}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={loading}
-              onClick={() => onDelete(funnel)}
-            >
-              <Trash2Icon data-icon="inline-start" />
-              {labels.delete}
-            </Button>
-          </div>
+          <EditDeleteActions
+            className="max-md:order-last max-md:w-full max-md:justify-start"
+            labels={labels}
+            disabled={loading}
+            onEdit={() => onEdit(funnel)}
+            onDelete={() => onDelete(funnel)}
+          />
         ) : null}
+        <DetailCloseButton label={labels.close} />
       </div>
 
       <MetricSummaryGrid items={metricItems} />
 
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="inline-flex items-center gap-2">
-            <ArrowRightIcon className="size-4" />
-            {labels.step}
-          </CardTitle>
+          <CardTitle>{labels.stepsLabel}</CardTitle>
         </CardHeader>
         <CardContent className="px-0 py-0">
           {funnel.steps.map((step, index) => (
@@ -595,9 +587,12 @@ function FunnelDetailSkeleton({
 
   return (
     <div className="min-w-0 space-y-6 p-4 md:p-6">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-56 max-w-full" />
-        <Skeleton className="h-4 w-44" />
+      <div className="flex min-w-0 items-start gap-x-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <Skeleton className="h-7 w-56 max-w-full" />
+          <Skeleton className="h-4 w-44" />
+        </div>
+        <DetailCloseButton label={labels.close} />
       </div>
       <MetricSummaryGrid
         items={[
@@ -633,21 +628,20 @@ function FunnelDetailSkeleton({
       />
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="inline-flex items-center gap-2">
-            <Skeleton className="size-4" />
+          <CardTitle>
             <Skeleton className="h-5 w-16" />
           </CardTitle>
           <Skeleton className="h-4 w-64 max-w-full" />
         </CardHeader>
         <CardContent className="px-0 py-0">
-          <div className="flex min-w-0 gap-3 border-b p-4">
-            <Skeleton className="aspect-square min-h-8 shrink-0 self-stretch" />
-            <div className="grid min-w-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+          <div className="flex min-w-0 gap-3 border-b px-[var(--o-pad,20px)] py-4">
+            <Skeleton className="size-5 shrink-0 rounded-full" />
+            <div className="grid min-w-0 flex-1 gap-x-8 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto]">
               <div className="min-w-0 space-y-2">
                 <Skeleton className="h-5 w-[min(22rem,72%)]" />
-                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-2 w-full rounded-full" />
               </div>
-              <div className="grid min-w-0 grid-cols-2 gap-3 text-xs">
+              <div className="grid min-w-0 grid-cols-2 gap-x-6 gap-y-3 text-xs sm:grid-cols-[repeat(4,auto)] sm:justify-start">
                 <div className="space-y-1">
                   <span className="text-muted-foreground">
                     {labels.sessions}
@@ -660,8 +654,6 @@ function FunnelDetailSkeleton({
                   </span>
                   <Skeleton className="h-4 w-14" />
                 </div>
-              </div>
-              <div className="grid min-w-0 grid-cols-2 gap-3 text-xs">
                 <Skeleton className="h-4 w-14" />
                 <Skeleton className="h-4 w-14" />
               </div>

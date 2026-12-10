@@ -14,3 +14,5 @@ src/routeTree.gen.ts
 *.log
 *.tsbuildinfo
 **/*.md
+# The design-pass skill, kept in step with OpenSEO's copy.
+.agents/skills/

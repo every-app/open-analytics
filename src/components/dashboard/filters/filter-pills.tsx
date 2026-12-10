@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { Button } from "@insightflare/ui/button";
-import { XIcon } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react";
 
 import {
   useApplyDashboardFilters,
   useClearDashboardFilters,
 } from "@/components/dashboard/filters/use-dashboard-filters";
 import { useDashboardQueryControls } from "@/components/dashboard/shell/dashboard-query-provider";
+import { btnClass } from "@/components/optic";
 import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { formatI18nTemplate } from "@/lib/i18n/template";
@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
 import { filterPills } from "./filter-pill-model";
 
 /**
- * The page's active filters, one removable pill each, and Clear for all of
- * them. Nothing while the page is unfiltered.
+ * The page's active filters, one removable Optic chip each, and Clear for
+ * all of them. Nothing while the page is unfiltered.
  */
 export function FilterPills({
   locale,
@@ -40,35 +40,30 @@ export function FilterPills({
     <div
       role="group"
       aria-label={messages.filterPills.label}
-      className={cn("flex flex-wrap items-center gap-2", className)}
+      className={cn("flex flex-wrap items-center gap-1.5", className)}
     >
       {pills.map((pill) => (
-        <span
-          key={pill.key}
-          className="inline-flex max-w-full items-center gap-1 rounded-md border border-primary/40 bg-primary/10 py-0.5 pr-0.5 pl-2.5 text-xs font-medium text-primary"
-        >
+        <span key={pill.key} className="o-chip max-w-full">
           <span className="truncate">{pill.label}</span>
           <button
             type="button"
-            className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-primary/80 hover:bg-primary/15 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+            className="o-x"
             aria-label={formatI18nTemplate(messages.filterPills.remove, {
               filter: pill.label,
             })}
             onClick={() => applyFilters(pill.without)}
           >
-            <XIcon className="size-3.5" />
+            <XIcon aria-hidden />
           </button>
         </span>
       ))}
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="sm"
-        className="h-6 px-2 text-xs text-muted-foreground"
+        className={btnClass("quiet", "sm")}
         onClick={clearFilters}
       >
         {messages.filters.clear}
-      </Button>
+      </button>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { InfoIcon, type LucideIcon, XIcon } from "lucide-react";
+import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { cn } from "../../lib/utils";
@@ -131,7 +131,7 @@ function DialogContentFrame({
         <DialogPrimitive.Content
           data-slot="dialog-content"
           className={cn(
-            "pointer-events-auto fixed top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-popover p-4 text-sm text-popover-foreground shadow-xl duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "pointer-events-auto fixed top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-xl border border-border bg-popover p-6 text-sm max-sm:p-5 text-popover-foreground shadow-xl duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
           )}
           {...contentProps}
@@ -171,9 +171,10 @@ function DialogContentFrame({
           {children}
           {showCloseButton && (
             <DialogPrimitive.Close data-slot="dialog-close" asChild>
+              {/* Optic's corner ×, centred on the title's line. */}
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                className="o-dialog-x absolute top-5 right-5"
                 size="icon-sm"
               >
                 <XIcon />
@@ -239,7 +240,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t border-border bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}
@@ -247,37 +248,26 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">
-            <XIcon data-icon="inline-start" />
-            <span>Close</span>
-          </Button>
+          <Button variant="outline">Close</Button>
         </DialogPrimitive.Close>
       )}
     </div>
   );
 }
 
+/** A dialog's title: text only, as Optic's are. */
 function DialogTitle({
   className,
   children,
-  icon: Icon = InfoIcon,
-  iconClassName,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title> & {
-  icon?: LucideIcon | null;
-  iconClassName?: string;
-}) {
+}: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn(
-        "inline-flex items-center gap-2 text-base leading-none font-semibold",
-        className,
-      )}
+      className={cn("min-w-0 text-base leading-5 font-semibold", className)}
       {...props}
     >
-      {Icon ? <Icon className={cn("size-4 shrink-0", iconClassName)} /> : null}
-      <span className="min-w-0">{children}</span>
+      {children}
     </DialogPrimitive.Title>
   );
 }

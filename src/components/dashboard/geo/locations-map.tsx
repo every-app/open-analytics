@@ -1,6 +1,6 @@
 import { useMemo } from "react";
+import { CopyrightIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { CopyrightIcon } from "lucide-react";
 
 import { LoadFailedContent } from "@/components/dashboard/common/table-states";
 import {

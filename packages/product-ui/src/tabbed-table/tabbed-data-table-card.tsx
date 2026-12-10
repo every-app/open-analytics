@@ -780,7 +780,7 @@ function TabbedDataTableCardDataControllerImpl<
       >
         <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle icon={SearchIcon}>{activeSearchTitle}</DialogTitle>
+            <DialogTitle>{activeSearchTitle}</DialogTitle>
           </DialogHeader>
           {searchContent}
         </DialogContent>
@@ -834,7 +834,7 @@ function TabbedDataTableCardDataControllerImpl<
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle icon={DownloadIcon}>{exportLabels.title}</DialogTitle>
+            <DialogTitle>{exportLabels.title}</DialogTitle>
             <DialogDescription>{exportLabels.description}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4">

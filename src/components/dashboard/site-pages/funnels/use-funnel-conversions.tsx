@@ -1,26 +1,15 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { DetailDrawer } from "@insightflare/product-ui/detail-drawer";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@insightflare/ui/alert-dialog";
-import { Spinner } from "@insightflare/ui/spinner";
-import {
   useInfiniteQuery,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Trash2Icon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { dashboardComparisonLabel } from "@/components/dashboard/comparison/use-dashboard-comparison-query";
 import { DETAIL_QUERY_PARAM } from "@/components/dashboard/site-pages/common/detail-query-param";
+import { ConfirmAction } from "@/components/optic";
 import {
   createFunnel,
   deleteFunnel,
@@ -44,6 +33,7 @@ import type {
 import type { FilterDocument } from "@/lib/filter-contract/index";
 import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
+import { formatI18nTemplate } from "@/lib/i18n/template";
 
 import type { ConversionList } from "./conversion-list";
 import {
@@ -388,38 +378,20 @@ export function useFunnelConversions({
         </DetailDrawer>
       ) : null}
 
-      <AlertDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setDeleteTarget(null);
-        }}
-      >
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle icon={Trash2Icon}>
-              {labels.deleteTitle}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {labels.deleteDescription}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>
-              <XIcon /> {labels.cancel}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={deleting}
-              onClick={(event) => {
-                event.preventDefault();
-                void remove();
-              }}
-            >
-              {deleting ? <Spinner /> : <Trash2Icon />} {labels.deleteConfirm}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleteTarget ? (
+        <ConfirmAction
+          title={formatI18nTemplate(labels.deleteNamed, {
+            name: deleteTarget.name,
+          })}
+          confirmLabel={labels.deleteConfirm}
+          cancelLabel={labels.cancel}
+          pending={deleting}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => void remove()}
+        >
+          {labels.deleteDescription}
+        </ConfirmAction>
+      ) : null}
     </>
   );
 

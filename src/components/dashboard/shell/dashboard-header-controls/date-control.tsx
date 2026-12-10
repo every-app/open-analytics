@@ -25,12 +25,12 @@ import {
   DropdownMenuTrigger,
 } from "@insightflare/ui/dropdown-menu";
 import {
-  CalendarIcon,
+  CalendarBlankIcon,
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
   CheckIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { useDashboardQueryControls } from "@/components/dashboard/shell/dashboard-query-provider";
 import { intlLocale } from "@/lib/dashboard/format";
@@ -114,9 +114,15 @@ export function DateControl({
       return messages.dashboardHeader.customPendingEnd;
     }
     if (!pendingNormalized) return messages.dashboardHeader.customHint;
+    // OpenSEO's date style: "Nov 8", with the year only outside this year.
+    const yearOf = new Intl.DateTimeFormat("en", { timeZone, year: "numeric" });
+    const thisYear = yearOf.format(Date.now());
+    const showYear =
+      yearOf.format(pendingNormalized.from) !== thisYear ||
+      yearOf.format(pendingNormalized.to) !== thisYear;
     const formatter = new Intl.DateTimeFormat(intlLocale(locale), {
-      year: "numeric",
-      month: "long",
+      year: showYear ? "numeric" : undefined,
+      month: "short",
       day: "numeric",
       timeZone,
     });
@@ -190,14 +196,14 @@ export function DateControl({
             className="max-w-full justify-between max-md:h-10"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
-              <CalendarIcon
+              <CalendarBlankIcon
                 data-icon="inline-start"
                 className="text-muted-foreground"
               />
               <span className="truncate lg:hidden">{shortRangeTitle}</span>
               <span className="hidden truncate lg:inline">{rangeTitle}</span>
             </span>
-            <ChevronDownIcon
+            <CaretDownIcon
               data-icon="inline-end"
               className="hidden text-muted-foreground lg:block"
             />
@@ -225,7 +231,7 @@ export function DateControl({
                 shiftToPreviousPeriod();
               }}
             >
-              <ChevronLeftIcon />
+              <CaretLeftIcon />
             </DropdownMenuItem>
             <span className="min-w-0 flex-1 truncate text-center text-xs text-muted-foreground tabular-nums">
               {formatDateSpan(locale, timeZone, window.from, window.to)}
@@ -240,7 +246,7 @@ export function DateControl({
                 shiftToNextPeriod();
               }}
             >
-              <ChevronRightIcon />
+              <CaretRightIcon />
             </DropdownMenuItem>
           </div>
           <DropdownMenuSeparator />
@@ -303,9 +309,7 @@ export function DateControl({
       <Dialog open={customDialogOpen} onOpenChange={setCustomDialogOpen}>
         <DialogContent className="w-fit">
           <DialogHeader>
-            <DialogTitle icon={CalendarIcon}>
-              {messages.ranges.custom}
-            </DialogTitle>
+            <DialogTitle>{messages.ranges.custom}</DialogTitle>
             <DialogDescription>{customSelectionText}</DialogDescription>
           </DialogHeader>
           <Calendar

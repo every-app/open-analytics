@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Button } from "@insightflare/ui/button";
 import { Popover } from "@insightflare/ui/popover";
 import { Switch } from "@insightflare/ui/switch";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Settings2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmailNotSetUp } from "@/components/dashboard/notifications/email-not-set-up";
@@ -93,7 +93,7 @@ export function NotificationPreferencesPopover({
           aria-label={copy.preferencesTitle}
           title={copy.preferencesTitle}
         >
-          <Settings2Icon />
+          <SlidersHorizontalIcon />
         </Button>
       </Popover.Trigger>
       <Popover.Portal>

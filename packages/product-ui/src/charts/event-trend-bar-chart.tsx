@@ -17,6 +17,7 @@ import { cn } from "../utils/cn";
 import { buildComplementaryOklchPalette } from "./chart-colors";
 import { intlLocale, numberFormat } from "./chart-format";
 import {
+  type ChartDateFormatter,
   createChartAxisDateFormatter,
   createChartTooltipDateFormatter,
 } from "./chart-time";
@@ -55,7 +56,7 @@ export interface EventTrendLegendProps {
   cumulativeLabel: string;
   totalLabel: string;
   locale: Locale;
-  dateFormatter: Intl.DateTimeFormat;
+  dateFormatter: ChartDateFormatter;
   comparisonLabel?: string;
   onSelectEvent?: (eventName: string) => void;
 }
@@ -323,7 +324,7 @@ function EventTrendTooltip({
     value?: number | string;
     payload?: EventTrendChartDataPoint | EventTrendComparisonChartDataPoint;
   }>;
-  dateFormatter: Intl.DateTimeFormat;
+  dateFormatter: ChartDateFormatter;
   locale: Locale;
   series: ReadonlyArray<EventTrendChartSeries>;
   activeSeriesKey: string | null;

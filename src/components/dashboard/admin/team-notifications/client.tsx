@@ -1,16 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@insightflare/ui/alert-dialog";
-import { Badge } from "@insightflare/ui/badge";
 import { Button } from "@insightflare/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@insightflare/ui/dropdown-menu";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -29,28 +24,30 @@ import {
   TableHeader,
   TableRow,
 } from "@insightflare/ui/table";
-import { TableActionButton } from "@insightflare/ui/table-action-button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@insightflare/ui/tooltip";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BellIcon,
-  CirclePauseIcon,
-  CirclePlayIcon,
-  PencilIcon,
+  DotsThreeIcon,
+  PencilSimpleIcon,
   PlusIcon,
-  SaveIcon,
-  SendIcon,
-  Trash2Icon,
-  XIcon,
-} from "lucide-react";
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { EmptyState } from "@/components/common/empty-state";
+import { useAfterMenu } from "@/components/common/use-after-menu";
 import { EmailNotSetUp } from "@/components/dashboard/notifications/email-not-set-up";
+import {
+  btnClass,
+  ConfirmAction,
+  Note,
+  SectionMessage,
+  Switch,
+} from "@/components/optic";
 import {
   SettingsCard,
   SettingsPage,
@@ -63,6 +60,7 @@ import type {
 } from "@/lib/dashboard-api/client/edge";
 import { formatI18nTemplate } from "@/lib/i18n/template";
 import type { PublicNotificationEmailConfig } from "@/lib/notifications/email-config";
+import { cn } from "@/lib/utils";
 
 import {
   browserDefaultTimeZone,
@@ -147,6 +145,7 @@ export function TeamNotificationsClient({
     [rules],
   );
   const canCreateRule = sites.length > 0;
+  const menu = useAfterMenu();
 
   useEffect(() => {
     if (rulesQuery.isError) toast.error(copy.loadRulesFailed);
@@ -234,8 +233,8 @@ export function TeamNotificationsClient({
       actions={
         canCreateRule || loading ? (
           <Button type="button" onClick={openCreate} disabled={!canCreateRule}>
-            <PlusIcon data-icon="inline-start" />
-            <span>{copy.createRule}</span>
+            <PlusIcon aria-hidden data-icon="inline-start" />
+            {copy.createRule}
           </Button>
         ) : (
           <Tooltip>
@@ -243,8 +242,8 @@ export function TeamNotificationsClient({
               {/* A disabled button can't be hovered, so the span carries the tooltip. */}
               <span tabIndex={0}>
                 <Button type="button" disabled>
-                  <PlusIcon data-icon="inline-start" />
-                  <span>{copy.createRule}</span>
+                  <PlusIcon aria-hidden data-icon="inline-start" />
+                  {copy.createRule}
                 </Button>
               </span>
             </TooltipTrigger>
@@ -254,24 +253,24 @@ export function TeamNotificationsClient({
       }
     >
       <SettingsSection
-        description={formatI18nTemplate(copy.enabledCount, {
-          count: enabledCount,
-          total: rules.length,
-        })}
+        description={
+          rules.length > 0
+            ? formatI18nTemplate(copy.enabledCount, {
+                count: enabledCount,
+                total: rules.length,
+              })
+            : undefined
+        }
       >
         {/* Email is optional on the gateway: reports and alerts still arrive
             in the inbox, and this says what an admin sets. Null is unknown
             (the status couldn't be read) and says nothing. */}
         {!loading && emailConfigured === false ? (
-          <p
-            role="status"
-            className="flex items-start gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-xs"
-          >
-            <SendIcon className="mt-0.5 size-4 shrink-0" />
-            <span>
+          <div role="status" className="px-[var(--o-pad,20px)] pb-3">
+            <Note>
               <EmailNotSetUp messages={messages} />
-            </span>
-          </p>
+            </Note>
+          </div>
         ) : null}
         <SettingsCard className="divide-y-0">
           {loading ? (
@@ -280,71 +279,85 @@ export function TeamNotificationsClient({
               {copy.loadingRules}
             </div>
           ) : rules.length === 0 ? (
-            <EmptyState
-              variant="plain"
-              media="rows"
-              icon={BellIcon}
-              title={copy.empty}
-              description={canCreateRule ? undefined : noSitesHint}
-            />
+            <SectionMessage compact icon={BellIcon} title={copy.empty}>
+              {canCreateRule ? undefined : noSitesHint}
+            </SectionMessage>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{copy.columns.name}</TableHead>
-                  <TableHead>{copy.columns.type}</TableHead>
-                  <TableHead>{copy.columns.condition}</TableHead>
+                  <TableHead className="max-sm:hidden">
+                    {copy.columns.type}
+                  </TableHead>
+                  <TableHead className="max-sm:hidden">
+                    {copy.columns.condition}
+                  </TableHead>
                   <TableHead>{copy.columns.status}</TableHead>
-                  <TableHead>{copy.actions}</TableHead>
+                  <TableHead>
+                    <span className="sr-only">{copy.actions}</span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rules.map((rule) => (
                   <TableRow key={rule.id}>
-                    <TableCell>
+                    <TableCell className="max-sm:whitespace-normal">
                       <div className="font-medium">{rule.name}</div>
                       <div className="text-muted-foreground text-xs">
                         {siteLabel(siteById, rule.siteId)}
                       </div>
-                    </TableCell>
-                    <TableCell>{copy.ruleTypes[rule.type]}</TableCell>
-                    <TableCell>{ruleConditionLabel(copy, rule)}</TableCell>
-                    <TableCell>
-                      <Badge variant={rule.enabled ? "default" : "secondary"}>
-                        {rule.enabled
-                          ? copy.status.enabled
-                          : copy.status.disabled}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <TableActionButton
-                          label={`${copy.edit}: ${rule.name}`}
-                          onClick={() => openEdit(rule)}
-                        >
-                          <PencilIcon className="size-4" />
-                        </TableActionButton>
-                        <TableActionButton
-                          label={`${
-                            rule.enabled ? copy.disable : copy.enable
-                          }: ${rule.name}`}
-                          onClick={() => void toggleRule(rule)}
-                          transitionKey={rule.enabled ? "enabled" : "disabled"}
-                        >
-                          {rule.enabled ? (
-                            <CirclePauseIcon className="size-4" />
-                          ) : (
-                            <CirclePlayIcon className="size-4" />
-                          )}
-                        </TableActionButton>
-                        <TableActionButton
-                          label={`${copy.delete}: ${rule.name}`}
-                          tone="destructive"
-                          onClick={() => setDeletingRule(rule)}
-                        >
-                          <Trash2Icon className="size-4" />
-                        </TableActionButton>
+                      {/* On a phone, the type and condition fold in here. */}
+                      <div className="text-muted-foreground text-xs sm:hidden">
+                        {copy.ruleTypes[rule.type]} ·{" "}
+                        {ruleConditionLabel(copy, rule)}
                       </div>
+                    </TableCell>
+                    <TableCell className="max-sm:hidden">
+                      {copy.ruleTypes[rule.type]}
+                    </TableCell>
+                    <TableCell className="max-sm:hidden">
+                      {ruleConditionLabel(copy, rule)}
+                    </TableCell>
+                    <TableCell>
+                      {/* On or off in place, as Optic's settings rows are. */}
+                      <Switch
+                        checked={rule.enabled}
+                        aria-label={`${copy.status.enabled}: ${rule.name}`}
+                        onCheckedChange={() => void toggleRule(rule)}
+                      />
+                    </TableCell>
+                    <TableCell className="w-0 text-right last:pr-[calc(var(--o-pad,20px)-6px)]">
+                      <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={`${copy.moreActions}: ${rule.name}`}
+                            className={cn(btnClass("quiet"), "o-icon-btn")}
+                          >
+                            <DotsThreeIcon aria-hidden weight="bold" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="w-40"
+                          onCloseAutoFocus={menu.onCloseAutoFocus}
+                        >
+                          <DropdownMenuItem
+                            onSelect={menu.after(() => openEdit(rule))}
+                          >
+                            <PencilSimpleIcon aria-hidden />
+                            {copy.edit}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={menu.after(() => setDeletingRule(rule))}
+                          >
+                            <TrashIcon aria-hidden />
+                            {copy.delete}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -361,8 +374,10 @@ export function TeamNotificationsClient({
           drawerClassName="h-[80dvh] max-h-[80dvh]"
         >
           <div className="shrink-0 border-b p-4 sm:p-6">
-            <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle icon={BellIcon}>
+            {/* The wrapper pads the header, so the title shares the body's
+                edge on phones too. */}
+            <ResponsiveDialogHeader className="p-0">
+              <ResponsiveDialogTitle>
                 {form.id ? copy.editRule : copy.createRule}
               </ResponsiveDialogTitle>
               <ResponsiveDialogDescription>
@@ -387,59 +402,37 @@ export function TeamNotificationsClient({
           <ResponsiveDialogFooter className="border-t p-4 sm:p-6">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => setDialogOpen(false)}
               disabled={saving}
             >
-              <XIcon data-icon="inline-start" />
-              <span>{messages.teamSelect.cancel}</span>
+              {messages.teamSelect.cancel}
             </Button>
             <Button
               type="button"
               onClick={() => void saveRule()}
               disabled={saving}
             >
-              {saving ? <Spinner /> : <SaveIcon />}
-              <span>{form.id ? copy.saveRule : copy.createRule}</span>
+              {saving ? <Spinner /> : null}
+              {form.id ? copy.saveRule : copy.createRule}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
-      <AlertDialog
-        open={deletingRule !== null}
-        onOpenChange={(open) => {
-          if (!open && !deleting) setDeletingRule(null);
-        }}
-      >
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle icon={Trash2Icon}>
-              {formatI18nTemplate(copy.deleteConfirm, {
-                name: deletingRule?.name ?? "",
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {copy.deleteDescription}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>
-              {messages.teamSelect.cancel}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={deleting}
-              onClick={(event) => {
-                event.preventDefault();
-                if (deletingRule) void removeRule(deletingRule);
-              }}
-            >
-              {deleting ? <Spinner className="size-4" /> : null}
-              {copy.delete}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deletingRule ? (
+        <ConfirmAction
+          title={formatI18nTemplate(copy.deleteConfirm, {
+            name: deletingRule.name,
+          })}
+          confirmLabel={copy.deleteRule}
+          cancelLabel={messages.teamSelect.cancel}
+          pending={deleting}
+          onClose={() => setDeletingRule(null)}
+          onConfirm={() => void removeRule(deletingRule)}
+        >
+          {copy.deleteDescription}
+        </ConfirmAction>
+      ) : null}
     </SettingsPage>
   );
 }

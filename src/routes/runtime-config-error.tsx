@@ -1,6 +1,6 @@
 import { OverlayScrollbar } from "@insightflare/ui/overlay-scrollbar";
+import { ArrowSquareOutIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 
 import { loadRuntimeSetupMode } from "@/lib/dashboard/route-data";
 import { splitI18nTemplate } from "@/lib/i18n/template";
@@ -74,7 +74,7 @@ function Page() {
         <h1 className="text-lg font-semibold text-balance">{copy.heading}</h1>
         <details className="group text-sm">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-            <ChevronRightIcon className="size-4 transition-transform group-open:rotate-90" />
+            <CaretRightIcon className="size-4 transition-transform group-open:rotate-90" />
             {copy.setupSummary}
           </summary>
           <div className="mt-3 space-y-3">
@@ -121,7 +121,7 @@ function Page() {
               className="inline-flex items-center gap-1 font-medium hover:underline"
             >
               {copy.docsLabel}
-              <ExternalLinkIcon className="size-3.5" />
+              <ArrowSquareOutIcon className="size-3.5" />
             </a>
           </div>
         </details>

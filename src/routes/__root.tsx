@@ -1,16 +1,9 @@
 import "@/lib/iconify";
 
-import { Button } from "@insightflare/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@insightflare/ui/card";
 import { LayerManagerProvider } from "@insightflare/ui/layer-manager";
 import { SCROLLBAR_POLICY_INIT_SCRIPT } from "@insightflare/ui/overlay-scrollbar";
 import { TooltipProvider } from "@insightflare/ui/tooltip";
+import { IconContext } from "@phosphor-icons/react";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
@@ -20,12 +13,13 @@ import {
   Scripts,
   useLocation,
 } from "@tanstack/react-router";
-import { FileWarningIcon, GithubIcon, HouseIcon } from "lucide-react";
 
 import globalStylesheetUrl from "@/app/globals.css?url";
 import { AppToaster } from "@/components/app-toaster";
 import { LayerSystemFixture } from "@/components/dashboard/site-pages/overview/layer-system-fixture";
 import { GlobalScrollbars } from "@/components/global-scrollbars";
+import { btnClass, StatusCard } from "@/components/optic";
+import { OpticFinish } from "@/components/optic/finish/OpticFinish";
 import { AppQueryProvider } from "@/components/query-client-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TimeZoneProvider } from "@/components/time-zone-provider";
@@ -58,6 +52,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
         { rel: "manifest", href: "/site.webmanifest" },
         { rel: "stylesheet", href: globalStylesheetUrl },
+        // The app's font. Without a preload the browser asks for it only once
+        // text is on screen, paints the fallback, then rewraps every line when
+        // Instrument Sans swaps in. Latin only; latin-ext loads on demand.
+        {
+          rel: "preload",
+          as: "font",
+          type: "font/woff2",
+          href: "/fonts/instrument-sans-latin.woff2",
+          crossOrigin: "anonymous",
+        },
       ],
     }),
     // Read once: GATEWAY_URL doesn't change while the page is open. A failed
@@ -71,12 +75,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     component: RootDocument,
   },
 );
+// As in OpenSEO: bold Phosphor icons everywhere, 24px unless sized.
+const ICON_DEFAULTS = { size: 24, weight: "bold" } as const;
+
 function RootDocument() {
   const { queryClient } = Route.useRouteContext();
   const { gatewayHost } = Route.useLoaderData();
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    // Optic, OpenSEO's glass finish, is on for every page (src/styles/optic.css).
+    <html lang="en" data-finish="optic" suppressHydrationWarning>
       <head>
         <ScriptOnce>{SCROLLBAR_POLICY_INIT_SCRIPT}</ScriptOnce>
         <HeadContent />
@@ -85,15 +93,18 @@ function RootDocument() {
       <body className="antialiased">
         <GlobalScrollbars>
           <ScriptOnce>{ESBUILD_NAME_HELPER_SCRIPT}</ScriptOnce>
+          <OpticFinish />
           <LayerManagerProvider>
             <LayerSystemFixture />
             <AppQueryProvider client={queryClient}>
               <TimeZoneProvider>
                 <ThemeProvider gatewayHost={gatewayHost}>
-                  <TooltipProvider>
-                    <Outlet />
-                  </TooltipProvider>
-                  <AppToaster />
+                  <IconContext.Provider value={ICON_DEFAULTS}>
+                    <TooltipProvider>
+                      <Outlet />
+                    </TooltipProvider>
+                    <AppToaster />
+                  </IconContext.Provider>
                 </ThemeProvider>
               </TimeZoneProvider>
             </AppQueryProvider>
@@ -200,50 +211,40 @@ function ErrorPageLayout({
   errorMessage?: string;
   report?: { href: string; label: string };
 }) {
+  // Optic's StatusCard, as OpenSEO's not-found and crash pages.
   return (
     <main className="grid min-h-svh place-items-center p-4">
-      <Card
-        className={`w-full max-w-xl shadow-lg ${destructive ? "border-destructive/30" : "border-border/80"}`}
+      <StatusCard
+        title={title}
+        actions={
+          homeHref || report ? (
+            <>
+              {homeHref ? (
+                <Link href={homeHref} className={btnClass("primary", "sm")}>
+                  {homeLabel}
+                </Link>
+              ) : null}
+              {report ? (
+                <Link
+                  href={report.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={btnClass("secondary", "sm")}
+                >
+                  {report.label}
+                </Link>
+              ) : null}
+            </>
+          ) : undefined
+        }
       >
-        <CardHeader className="space-y-3">
-          <CardTitle className="inline-flex items-center gap-2 text-lg">
-            <FileWarningIcon
-              className={destructive ? "size-4 text-destructive" : "size-4"}
-            />
-            {title}
-          </CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        {errorMessage || homeHref || report ? (
-          <CardContent className="space-y-5">
-            {errorMessage ? (
-              <p className="rounded-md border border-border/70 px-3 py-2 font-mono text-xs break-words text-muted-foreground">
-                {errorMessage}
-              </p>
-            ) : null}
-            {homeHref || report ? (
-              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                {homeHref ? (
-                  <Button variant="outline" asChild>
-                    <Link href={homeHref}>
-                      <HouseIcon data-icon="inline-start" />
-                      {homeLabel}
-                    </Link>
-                  </Button>
-                ) : null}
-                {report ? (
-                  <Button variant="outline" asChild>
-                    <Link href={report.href} target="_blank" rel="noreferrer">
-                      <GithubIcon data-icon="inline-start" />
-                      {report.label}
-                    </Link>
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </CardContent>
+        <p>{description}</p>
+        {errorMessage ? (
+          <p className={destructive ? "o-status-error" : undefined}>
+            <code className="break-words">{errorMessage}</code>
+          </p>
         ) : null}
-      </Card>
+      </StatusCard>
     </main>
   );
 }

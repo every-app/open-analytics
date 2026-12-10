@@ -8,11 +8,13 @@ import {
   RealtimeStatusDot,
   realtimeStatusText,
 } from "@/components/dashboard/realtime/realtime-status-indicator";
+import { btnClass } from "@/components/optic";
 import { useRealtimeChannelSelector } from "@/hooks/use-realtime-channel";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { formatI18nTemplate } from "@/lib/i18n/template";
 import type { RealtimeChannelState } from "@/lib/realtime/types";
 import Link from "@/lib/router";
+import { cn } from "@/lib/utils";
 
 const selectRealtimeHeaderState = (state: RealtimeChannelState) => ({
   activeNow: state.activeNow,
@@ -48,18 +50,21 @@ export function RealtimeActiveBadge({
   const count = hasConnected ? activeNow : "–";
   const liveCount = formatI18nTemplate(messages.realtime.liveCount, { count });
 
-  // Where the header is narrow, the badge shows the count alone.
+  // A quiet link, not a badge: the live count is the normal state. The dot is
+  // coloured only while someone is online.
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Link
           href={href}
           aria-label={liveCount}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-sm font-medium whitespace-nowrap text-foreground tabular-nums shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-10 lg:gap-2 lg:px-3"
+          className={cn(btnClass("quiet"), "shrink-0 tabular-nums")}
         >
-          <RealtimeStatusDot status={status} />
-          <span className="lg:hidden">{count}</span>
-          <span className="hidden lg:inline">{liveCount}</span>
+          <RealtimeStatusDot
+            status={status}
+            idle={hasConnected && activeNow === 0}
+          />
+          <span>{liveCount}</span>
         </Link>
       </TooltipTrigger>
       <TooltipContent side="bottom">{`${messages.realtime.activeNow}: ${valueText} · ${statusText}`}</TooltipContent>

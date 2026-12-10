@@ -17,8 +17,15 @@ export function SaveButton({
   type?: "submit" | "button";
   onClick?: () => void;
 }) {
+  // Primary only once there is something to save, so a page with several
+  // sections still has one primary at most: the section being edited.
   return (
-    <Button type={type} disabled={saving || disabled} onClick={onClick}>
+    <Button
+      type={type}
+      variant={disabled && !saving ? "outline" : "default"}
+      disabled={saving || disabled}
+      onClick={onClick}
+    >
       {saving ? <Spinner data-icon="inline-start" /> : null}
       {saving ? savingLabel : label}
     </Button>

@@ -1,8 +1,4 @@
 import type { ReactNode } from "react";
-import {
-  OverlayScrollbar,
-  PERSISTENT_VERTICAL_SCROLLBAR_OPTIONS,
-} from "@insightflare/ui/overlay-scrollbar";
 import { SidebarInset, SidebarProvider } from "@insightflare/ui/sidebar";
 
 import { PageTransition } from "@/components/page-transition";
@@ -12,21 +8,19 @@ interface AppShellLayoutProps {
   sidebar: ReactNode;
   /** The bar above the page on phones: the sidebar's toggle and the name. */
   mobileTopBar: ReactNode;
-  /** A bar that stays at the top of the page as it scrolls, if any. */
-  header?: ReactNode;
   children: ReactNode;
   contentClassName?: string;
   contentDataAttributes?: Record<string, string>;
 }
 
 /**
- * OpenSEO's frame: the sidebar on the grey of the window, and the page in a
- * panel beside it with only its top-left corner rounded.
+ * OpenSEO's Optic frame: the sidebar and the page on one lit field, with no
+ * panel around the page. The page scrolls under its own title row (an Optic
+ * `o-page`), so the title and its actions scroll away with the content.
  */
 export function AppShellLayout({
   sidebar,
   mobileTopBar,
-  header,
   children,
   contentClassName,
   contentDataAttributes,
@@ -34,31 +28,21 @@ export function AppShellLayout({
   return (
     <SidebarProvider className="h-[100dvh] min-h-0 overflow-hidden">
       {sidebar}
-      <SidebarInset className="min-h-0 overflow-hidden md:!m-0 md:!mt-2 md:!rounded-none md:!rounded-tl-lg md:border-t md:border-l md:border-sidebar-border md:!shadow-none">
+      <SidebarInset className="o-canvas min-h-0 overflow-hidden">
         {mobileTopBar}
-        <OverlayScrollbar
-          axis="vertical"
-          className="min-h-0 flex-1"
-          viewportClassName="h-full min-h-0"
-          contentClassName="flex min-h-full flex-col"
-          options={PERSISTENT_VERTICAL_SCROLLBAR_OPTIONS}
-          data-page-scroll-container=""
-        >
-          {header ? (
-            <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-              {header}
-            </header>
-          ) : null}
-          <div
-            {...contentDataAttributes}
-            className={cn(
-              "flex w-full min-w-0 flex-1 flex-col",
-              contentClassName,
-            )}
-          >
-            <PageTransition>{children}</PageTransition>
+        <div className="o-page min-h-0 flex-1">
+          <div className="o-scroll" data-page-scroll-container="">
+            <div
+              {...contentDataAttributes}
+              className={cn(
+                "flex min-h-full w-full min-w-0 flex-col",
+                contentClassName,
+              )}
+            >
+              <PageTransition>{children}</PageTransition>
+            </div>
           </div>
-        </OverlayScrollbar>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

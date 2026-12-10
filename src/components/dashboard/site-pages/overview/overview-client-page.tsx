@@ -31,7 +31,7 @@ export function OverviewClientPage({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       <OverviewMetricsSection
         locale={locale}
         messages={messages}
@@ -50,8 +50,9 @@ export function OverviewClientPage({
         load={load}
       />
       {goalsPath ? (
-        // Each card shows only when it has rows; one alone is full width.
-        <section className="flex flex-col gap-6 *:min-w-0 xl:flex-row xl:*:flex-1">
+        // Each card shows only when it has rows. Each takes the full width,
+        // as Goal conversions has up to five figures beside a goal's name.
+        <section className="flex flex-col gap-4 *:min-w-0">
           <GoalConversionsCard
             locale={locale}
             messages={messages}

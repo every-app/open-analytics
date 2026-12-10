@@ -41,6 +41,8 @@ const PopoverContent = React.forwardRef<
   return (
     <PopoverPrimitive.Content
       ref={composedRef}
+      // Optic finishes every shared popup with this slot as floating glass.
+      data-slot="popover-content"
       className={cn("pointer-events-auto", className)}
       {...props}
       onEscapeKeyDown={onEscapeKeyDown}

@@ -14,7 +14,6 @@ import {
   ChartTooltip,
 } from "@insightflare/ui/chart";
 import { Spinner } from "@insightflare/ui/spinner";
-import { ActivityIcon } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -172,10 +171,7 @@ export function RealtimeTrafficTrendView({
   return (
     <Card className="overflow-visible" aria-busy={loading}>
       <CardHeader>
-        <CardTitle className="inline-flex items-center gap-2">
-          <ActivityIcon className="size-4" aria-hidden="true" />
-          {title}
-        </CardTitle>
+        <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="relative">

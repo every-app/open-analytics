@@ -1,21 +1,22 @@
-import { useState } from "react";
-import { Clickable } from "@insightflare/ui/clickable";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@insightflare/ui/dropdown-menu";
 import {
-  ChevronRightIcon,
-  EllipsisIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react";
+  CaretRightIcon,
+  DotsThreeIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 
+import { useAfterMenu } from "@/components/common/use-after-menu";
+import { btnClass } from "@/components/optic";
 import type { AppMessages } from "@/lib/i18n/messages";
+import { cn } from "@/lib/utils";
+
+const ICON_BUTTON = cn(btnClass("quiet"), "o-icon-btn");
 export function GoalActions({
   labels,
   canManage,
@@ -29,7 +30,7 @@ export function GoalActions({
   readonly onEdit: () => void;
   readonly onDelete: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useAfterMenu();
 
   return (
     <div
@@ -39,59 +40,47 @@ export function GoalActions({
       onPointerDown={(event) => event.stopPropagation()}
     >
       {canManage ? (
-        <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Clickable
+            <button
+              type="button"
               aria-label={labels.moreActions}
-              enableHoverScale={false}
-              hoverScale={1.05}
-              tapScale={0.95}
               onClick={(event) => event.stopPropagation()}
               onPointerDown={(event) => event.stopPropagation()}
-              className="size-8 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4"
+              className={ICON_BUTTON}
             >
-              <EllipsisIcon />
-            </Clickable>
+              <DotsThreeIcon aria-hidden weight="bold" />
+            </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuLabel>{labels.moreActions}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={(event) => {
-                event.preventDefault();
-                setMenuOpen(false);
-                window.setTimeout(onEdit, 150);
-              }}
-            >
-              <PencilIcon /> {labels.edit}
+          <DropdownMenuContent
+            align="end"
+            className="w-40"
+            onCloseAutoFocus={menu.onCloseAutoFocus}
+          >
+            <DropdownMenuItem onSelect={menu.after(onEdit)}>
+              <PencilSimpleIcon aria-hidden /> {labels.edit}
             </DropdownMenuItem>
             <DropdownMenuItem
               variant="destructive"
-              onSelect={(event) => {
-                event.preventDefault();
-                setMenuOpen(false);
-                window.setTimeout(onDelete, 150);
-              }}
+              onSelect={menu.after(onDelete)}
             >
-              <Trash2Icon /> {labels.delete}
+              <TrashIcon aria-hidden /> {labels.delete}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
       {onOpen ? (
-        <Clickable
+        <button
+          type="button"
           aria-label={`${labels.open}: ${labels.title}`}
-          enableHoverScale={false}
-          hoverScale={1.05}
-          tapScale={0.95}
           onClick={(event) => {
             event.stopPropagation();
             onOpen();
           }}
-          className="size-8 text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-4"
+          className={ICON_BUTTON}
         >
-          <ChevronRightIcon />
-        </Clickable>
+          <CaretRightIcon aria-hidden />
+        </button>
       ) : null}
     </div>
   );

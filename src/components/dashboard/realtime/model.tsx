@@ -551,9 +551,12 @@ export function formatDetailDateTime(
 ): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "--";
+  // OpenSEO's date style: the year only when it isn't this year.
+  const yearOf = new Intl.DateTimeFormat("en", { timeZone, year: "numeric" });
+  const thisYear = yearOf.format(Date.now()) === yearOf.format(date);
   return new Intl.DateTimeFormat(intlLocale(locale), {
     timeZone,
-    year: "numeric",
+    year: thisYear ? undefined : "numeric",
     month: "short",
     day: "numeric",
     hour: "2-digit",

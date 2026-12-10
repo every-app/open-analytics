@@ -1,9 +1,7 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 
-import {
-  SectionLayout,
-  SectionNavLink,
-} from "@/components/settings/section-layout";
+import { navLinkActive, NavSeg } from "@/components/optic";
+import { SettingsAreaContext } from "@/components/settings/settings-section";
 import { SETTINGS_SECTIONS, type SettingsSection } from "@/lib/dashboard/paths";
 import { canManageTeam } from "@/lib/dashboard/permissions";
 import { dashboardPageTitle } from "@/lib/page-title";
@@ -41,20 +39,26 @@ function SettingsLayout() {
     system: copy.system,
   };
 
-  return (
-    <SectionLayout
-      label={copy.label}
-      nav={visible.map((section) => (
-        <SectionNavLink
+  // OpenSEO's workspace pattern: the area's title, its sections as a
+  // segmented row of links under it, then the section's panels.
+  const nav = (
+    <NavSeg label={copy.label}>
+      {visible.map((section) => (
+        <Link
           key={section.key}
           to={SECTION_ROUTES[section.key]}
           activeOptions={{ includeSearch: false }}
+          activeProps={navLinkActive}
         >
           {labels[section.key]}
-        </SectionNavLink>
+        </Link>
       ))}
-    >
+    </NavSeg>
+  );
+
+  return (
+    <SettingsAreaContext.Provider value={{ title: copy.label, nav }}>
       <Outlet />
-    </SectionLayout>
+    </SettingsAreaContext.Provider>
   );
 }

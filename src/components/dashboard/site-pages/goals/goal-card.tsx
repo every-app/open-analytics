@@ -108,7 +108,7 @@ export function GoalCard({
     <div className="h-full min-w-0">
       <Card className="relative h-full min-w-0">
         <div
-          className="-my-4 flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col space-y-4 py-4 transition-colors hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-ring"
+          className="oa-card-hit -my-5 flex min-h-0 min-w-0 flex-1 cursor-pointer flex-col space-y-4 py-5"
           role="button"
           tabIndex={0}
           aria-label={`${labels.open}: ${goal.name}`}
@@ -119,7 +119,7 @@ export function GoalCard({
             onOpen();
           }}
         >
-          <CardHeader className="flex items-center justify-between gap-3 space-y-0 pr-16">
+          <CardHeader className="flex items-center justify-between gap-3 space-y-0 pr-24">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <CardTitle className="min-w-0 truncate text-base">
                 {goal.name}

@@ -208,7 +208,7 @@ const TrafficPairRegularBarChart = memo(function TrafficPairRegularBarChart({
           margin={
             compact
               ? { left: 0, right: 0, top: 0, bottom: 0 }
-              : { left: 0, right: 8 }
+              : { left: 0, right: 8, top: 8 }
           }
           barCategoryGap={comparisonChartData ? "12%" : undefined}
           barGap={comparisonChartData ? 2 : 0}

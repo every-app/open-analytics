@@ -123,6 +123,14 @@ interface TabbedDataTableHeaderProps<
   onSortChange: (tab: TTab, sort: TabbedDataTableSortState<TKey>) => void;
 }
 
+/** The index of the last column a phone shows. */
+function lastPhoneColumn(columns: readonly { hideOnPhone?: boolean }[]) {
+  for (let index = columns.length - 1; index >= 0; index--) {
+    if (!columns[index]?.hideOnPhone) return index;
+  }
+  return columns.length - 1;
+}
+
 export function TabbedDataTableHeader<
   TTab extends string,
   TRow extends TabbedDataTableRowBase,
@@ -144,12 +152,20 @@ export function TabbedDataTableHeader<
 
   return (
     <TableRow className="hover:bg-transparent">
-      <TableHead className="h-8 p-0">
-        <div className="px-4">{firstColumnLabel}</div>
+      {/* The cells pad themselves (the table's own first/last padding is off),
+          so text sits on the panel's edge. At least 13rem (8rem on phones, so three figures fit beside it), so
+          a long name (a goal, a page) wraps into a few lines rather than a
+          narrow strip when the figures need the room. */}
+      <TableHead className="h-8 min-w-32 p-0 first:pl-0 sm:min-w-52">
+        <div className="px-[var(--o-pad,20px)]">{firstColumnLabel}</div>
       </TableHead>
-      {columns.map((column) => {
+      {columns.map((column, columnIndex) => {
         const sortable = column.sortable !== false;
         const active = sort.key === column.key;
+        // The last column's figures end on the panel's edge (20px), and so
+        // does its heading; on phones, the last one that shows.
+        const last = columnIndex === columns.length - 1;
+        const lastOnPhone = columnIndex === lastPhoneColumn(columns);
 
         return (
           <TableHead
@@ -161,9 +177,19 @@ export function TabbedDataTableHeader<
                   : "descending"
                 : "none"
             }
-            className={cn("h-8 w-20 p-0", column.widthClassName)}
+            className={cn(
+              "h-8 w-20 p-0 last:pr-0",
+              column.widthClassName,
+              column.hideOnPhone && "max-sm:hidden",
+            )}
           >
-            <div className="flex justify-end px-2">
+            <div
+              className={cn(
+                "flex justify-end",
+                last ? "pr-[var(--o-pad,20px)] pl-2" : "px-2",
+                lastOnPhone && !last && "max-sm:pr-[var(--o-pad,20px)]",
+              )}
+            >
               <button
                 type="button"
                 aria-label={
@@ -335,7 +361,7 @@ export function TabbedDataTableRows<
               progressColumn
                 ? {
                     backgroundImage:
-                      "linear-gradient(90deg, var(--muted) 0%, var(--muted) 100%)",
+                      "linear-gradient(90deg, var(--oa-row-bar, var(--muted)) 0%, var(--oa-row-bar, var(--muted)) 100%)",
                     backgroundSize: `${progressPercent.toFixed(2)}% 100%`,
                     backgroundPosition: "left top",
                   }
@@ -343,8 +369,8 @@ export function TabbedDataTableRows<
             }
             onClick={() => (rowAdapter?.onClick ?? onRowClick)?.(row, context)}
           >
-            <TableCell className="whitespace-normal p-0 align-top">
-              <div className="px-4 py-2 leading-5 whitespace-normal break-words">
+            <TableCell className="whitespace-normal p-0 align-top first:pl-0">
+              <div className="min-w-32 px-[var(--o-pad,20px)] py-2 leading-5 whitespace-normal break-words sm:min-w-36">
                 {(
                   rowAdapter?.renderLabel ??
                   renderLabel ??
@@ -355,12 +381,21 @@ export function TabbedDataTableRows<
             {columns.map((column, columnIndex) => {
               const value = column.getValue(row, tab);
               return (
-                <TableCell key={column.key} className="p-0">
+                <TableCell
+                  key={column.key}
+                  className={cn(
+                    "p-0 last:pr-0",
+                    column.hideOnPhone && "max-sm:hidden",
+                  )}
+                >
                   <div
                     className={cn(
                       columnIndex === columns.length - 1
-                        ? "px-4 py-2 text-right"
+                        ? "px-[var(--o-pad,20px)] py-2 text-right"
                         : "px-2 py-2 text-right",
+                      columnIndex === lastPhoneColumn(columns) &&
+                        columnIndex !== columns.length - 1 &&
+                        "max-sm:pr-[var(--o-pad,20px)]",
                       column.className,
                     )}
                   >

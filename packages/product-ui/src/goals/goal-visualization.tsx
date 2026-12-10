@@ -51,10 +51,12 @@ function ChangeRateInline({
 }) {
   const Icon = change.direction === "up" ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <span
-      className={`inline-flex items-end gap-0.5 font-mono text-xs leading-none ${change.direction === "up" ? "text-success" : "text-destructive"}`}
-    >
-      <Icon className="size-3.5" />
+    // As the dashboard's: only the arrow takes the colour.
+    <span className="inline-flex items-center gap-0.5 text-xs leading-4 text-muted-foreground tabular-nums">
+      <Icon
+        aria-hidden
+        className={`size-3 ${change.direction === "up" ? "text-success" : "text-destructive"}`}
+      />
       {change.text}
     </span>
   );
@@ -77,9 +79,7 @@ function Metric({
 
   return (
     <div className="min-w-0 space-y-1 border-l pl-3 first:border-l-0 first:pl-0">
-      <p className="truncate text-[11px] uppercase text-muted-foreground">
-        {label}
-      </p>
+      <p className="truncate text-xs text-muted-foreground">{label}</p>
       <AutoResizer className="min-w-0" duration={0.2}>
         <div className="min-w-0">
           <AutoTransition
@@ -144,16 +144,16 @@ function VisitorConversionBar({
   return (
     <div className="mt-5 min-w-0">
       <AutoResizer className="min-w-0" duration={0.2}>
-        <div className="border-t pt-4">
-          <div className="space-y-1.5">
-            <div className="h-6 w-full">
+        <div>
+          <div className="space-y-1">
+            <div className="h-2 w-full">
               <AutoTransition
                 initial={false}
                 transitionKey={transitionKey}
                 duration={0.18}
                 type="fade"
                 presenceMode="wait"
-                className="h-full w-full overflow-hidden bg-muted ring-1 ring-border/50"
+                className="h-full w-full overflow-hidden rounded-full bg-[var(--o-fill,var(--muted))]"
               >
                 {loading ? (
                   <Skeleton key="loading" className="h-full w-full" />
@@ -169,7 +169,7 @@ function VisitorConversionBar({
                     aria-valuetext={valueText}
                   >
                     <div
-                      className="h-full bg-primary transition-[width] motion-reduce:transition-none"
+                      className="h-full rounded-full bg-[var(--chart-1)] transition-[width] motion-reduce:transition-none"
                       style={{ width: `${value.toFixed(2)}%` }}
                     />
                   </div>
@@ -184,7 +184,7 @@ function VisitorConversionBar({
                   duration={0.18}
                   type="fade"
                   presenceMode="wait"
-                  className="h-full overflow-hidden bg-muted ring-1 ring-border/50"
+                  className="h-full overflow-hidden rounded-full bg-[var(--o-fill,var(--muted))]"
                 >
                   {comparison.loading ? (
                     <Skeleton
@@ -203,7 +203,7 @@ function VisitorConversionBar({
                       aria-valuetext={comparison.valueText}
                     >
                       <div
-                        className="h-full bg-warning/80 transition-[width] motion-reduce:transition-none"
+                        className="h-full rounded-full bg-[var(--chart-secondary)] transition-[width] motion-reduce:transition-none"
                         style={{
                           width: `${comparison.value.toFixed(2)}%`,
                         }}

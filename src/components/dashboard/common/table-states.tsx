@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@insightflare/ui/button";
-import { RotateCwIcon, XIcon } from "lucide-react";
+import { ArrowClockwiseIcon, XIcon } from "@phosphor-icons/react";
 
 import { useClearDashboardFilters } from "@/components/dashboard/filters/use-dashboard-filters";
 import type { AppMessages } from "@/lib/i18n/messages";
@@ -44,7 +44,7 @@ export function LoadFailedContent({
     <div className="flex flex-col items-center justify-center gap-2">
       <span>{messages.common.loadFailed}</span>
       <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-        <RotateCwIcon data-icon="inline-start" />
+        <ArrowClockwiseIcon data-icon="inline-start" />
         {messages.common.retry}
       </Button>
     </div>

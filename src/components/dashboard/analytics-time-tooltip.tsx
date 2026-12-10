@@ -6,7 +6,7 @@ import {
 } from "@insightflare/product-ui/analytics-tooltip";
 import { Badge } from "@insightflare/ui/badge";
 import { Clickable } from "@insightflare/ui/clickable";
-import { SearchIcon } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import type { Locale } from "@/lib/i18n/config";
@@ -108,7 +108,7 @@ function AnalyticsDetailsTooltipContent({
                   onClick={item.action.onClick}
                   aria-label={item.action.label}
                 >
-                  <SearchIcon size="1.2em" />
+                  <MagnifyingGlassIcon size="1.2em" />
                 </Clickable>
               ) : null}
             </div>

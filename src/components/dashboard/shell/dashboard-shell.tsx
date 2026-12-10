@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { SidebarTrigger } from "@insightflare/ui/sidebar";
+import { useSidebar } from "@insightflare/ui/sidebar";
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 
 import { AppShellLayout } from "@/components/app-shell-layout";
-import { SiteBrandIcon } from "@/components/dashboard/common/site-brand-icon";
 import { LoadFailedContent } from "@/components/dashboard/common/table-states";
 import { FilterPills } from "@/components/dashboard/filters/filter-pills";
 import { DashboardHeaderControls } from "@/components/dashboard/shell/dashboard-header-controls";
@@ -11,6 +11,7 @@ import { DashboardQueryProvider } from "@/components/dashboard/shell/dashboard-q
 import { useSiteTracking } from "@/components/dashboard/site-pages/common/use-site-tracking";
 import { FirstViewsBanner } from "@/components/dashboard/site-pages/install/first-views-banner";
 import { InstallScriptPage } from "@/components/dashboard/site-pages/install/install-script-page";
+import { btnClass, Wordmark } from "@/components/optic";
 import { useAccountTimeZonePreference } from "@/components/time-zone-provider";
 import { buildSettingsPath, buildSitePath } from "@/lib/dashboard/paths";
 import { canManageTeam } from "@/lib/dashboard/permissions";
@@ -23,6 +24,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
 import Link from "@/lib/router";
 import { usePathname, useSearchParams } from "@/lib/router";
+import { cn } from "@/lib/utils";
 
 import {
   parseShellRouteState,
@@ -30,6 +32,7 @@ import {
   siteNavLabel,
 } from "./dashboard-shell/navigation";
 import { AppSidebar } from "./app-sidebar";
+import { ShellHeadProvider } from "./page-head";
 
 interface DashboardShellProps {
   locale: Locale;
@@ -115,45 +118,51 @@ export function DashboardShell({
     }
     previousAwaiting.current = { siteId: activeSite?.id, awaitingFirstView };
   }, [activeSite?.id, awaitingFirstView, siteHasData]);
+  // The first-run view and Settings (with its own navigation column) fill
+  // the page; everything else is a column of Optic panels under its title.
   const contentClassName = awaitingFirstView
-    ? // The install view sits in the middle of the page.
-      "flex min-w-0 w-full flex-1 flex-col px-4 py-4 md:px-6 md:py-6 [&>[data-page-transition]]:flex [&>[data-page-transition]]:flex-1 [&>[data-page-transition]]:flex-col [&>[data-page-transition]]:justify-center"
+    ? "[&>[data-page-transition]]:flex [&>[data-page-transition]]:flex-1 [&>[data-page-transition]]:flex-col"
     : routeState.orgPage === "settings"
-      ? // Settings brings its own navigation column and page padding.
-        "flex min-w-0 w-full flex-1 flex-col [&>[data-page-transition]]:flex [&>[data-page-transition]]:flex-1 [&>[data-page-transition]]:flex-col"
-      : section === "realtime"
-        ? // The live view fills the panel edge to edge.
-          "min-w-0 w-full"
-        : section === "settings"
-          ? // On phones Site settings' own margins are the page's.
-            "mx-auto min-w-0 w-full max-w-8xl md:px-6 md:py-6"
-          : "mx-auto min-w-0 w-full max-w-8xl px-4 py-4 md:px-6 md:py-6";
+      ? "[&>[data-page-transition]]:flex [&>[data-page-transition]]:flex-1 [&>[data-page-transition]]:flex-col"
+      : undefined;
 
-  const pageTitle = routeState.siteSlug ? (
-    <>
-      {activeSite ? (
-        <SiteBrandIcon
-          siteId={activeSite.id}
-          siteName={activeSite.name}
-          domain={activeSite.domain}
-          iconSrc={activeSite.iconPath}
-        />
-      ) : null}
-      <span className="truncate font-medium">
-        {activeSite?.name ?? routeState.siteSlug}
-      </span>
-      {section ? (
-        <span className="hidden truncate text-muted-foreground sm:inline">
-          · {siteNavLabel(section, messages)}
-        </span>
-      ) : null}
-    </>
-  ) : null;
-
-  // Home before the first site has no period to pick, so no header at all.
-  const showHeader =
+  // Home before the first site has no period to pick, so no controls.
+  const showControls =
     routeState.usesDateRange &&
-    !(routeState.orgPage === "all-sites" && sites.length === 0);
+    !(routeState.orgPage === "all-sites" && sites.length === 0) &&
+    !awaitingSiteTracking &&
+    !awaitingFirstView;
+  const shellHead = {
+    controls: showControls ? (
+      <>
+        {activeSite && routeState.siteSlug && section === "overview" ? (
+          <RealtimeActiveBadge
+            siteId={activeSite.id}
+            href={buildSitePath(routeState.siteSlug, "realtime")}
+            messages={messages}
+          />
+        ) : null}
+        <DashboardHeaderControls
+          locale={locale}
+          messages={messages}
+          siteId={activeSite?.id ?? ""}
+          showDateControls={section !== "realtime"}
+          showComparison={
+            Boolean(routeState.siteSlug) && section !== "realtime"
+          }
+          showFilter={Boolean(routeState.siteSlug) && section !== "realtime"}
+        />
+      </>
+    ) : null,
+    below:
+      showControls && routeState.siteSlug && section !== "realtime" ? (
+        <FilterPills
+          locale={locale}
+          messages={messages}
+          className="empty:hidden"
+        />
+      ) : null,
+  };
 
   return (
     <DashboardQueryProvider
@@ -176,102 +185,70 @@ export function DashboardShell({
             gatewayUrl={gatewayUrl}
           />
         }
-        mobileTopBar={
-          // A thumb-sized bar: the toggle is 40px square and the name's
-          // link is as tall.
-          <div className="flex h-13 shrink-0 items-center gap-0.5 border-b border-border bg-card px-1.5 md:hidden">
-            <SidebarTrigger
-              aria-label={messages.appNav.toggleSidebar}
-              className="size-10 [&_svg:not([class*='size-'])]:size-5"
-            />
-            <Link
-              href="/"
-              className="flex h-10 min-w-0 items-center px-1.5 text-lg font-semibold text-foreground"
-            >
-              <span className="truncate">{messages.appName}</span>
-            </Link>
-          </div>
-        }
-        header={
-          showHeader ? (
-            <>
-              {/* One row: the controls keep their size, compact below lg, and
-                  the title takes what is left. */}
-              <div className="flex items-center gap-2 px-4 py-2 md:gap-3 md:px-6 md:py-2.5">
-                <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-                  {pageTitle}
-                </div>
-                {awaitingSiteTracking || awaitingFirstView ? null : (
-                  <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
-                    {activeSite && routeState.siteSlug ? (
-                      <RealtimeActiveBadge
-                        siteId={activeSite.id}
-                        href={buildSitePath(routeState.siteSlug, "realtime")}
-                        messages={messages}
-                      />
-                    ) : null}
-                    <DashboardHeaderControls
-                      locale={locale}
-                      messages={messages}
-                      siteId={activeSite?.id ?? ""}
-                      showDateControls={section !== "realtime"}
-                      showComparison={
-                        Boolean(routeState.siteSlug) && section !== "realtime"
-                      }
-                      showFilter={
-                        Boolean(routeState.siteSlug) && section !== "realtime"
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-              {routeState.siteSlug &&
-              section !== "realtime" &&
-              !awaitingSiteTracking &&
-              !awaitingFirstView ? (
-                <FilterPills
-                  locale={locale}
-                  messages={messages}
-                  className="px-4 pb-2.5 md:px-6"
-                />
-              ) : null}
-            </>
-          ) : undefined
-        }
+        mobileTopBar={<MobileTopBar messages={messages} />}
         contentClassName={contentClassName}
         contentDataAttributes={{ "data-dashboard-content": "" }}
       >
-        {awaitingSiteTracking ? (
-          siteTracking.failed ? (
-            <div className="flex min-h-[280px] items-center justify-center text-sm text-destructive">
-              <LoadFailedContent
-                messages={messages}
-                onRetry={siteTracking.retry}
-              />
-            </div>
-          ) : null
-        ) : awaitingFirstView ? (
-          <InstallScriptPage messages={messages} siteId={activeSite.id} />
-        ) : (
-          <>
-            {section === "overview" &&
-            activeSite &&
-            firstViewsSiteId === activeSite.id ? (
-              <FirstViewsBanner
-                messages={messages}
-                reportsHref={buildSettingsPath("notifications")}
-                inviteHref={
-                  canManage
-                    ? `${gatewayUrl.replace(/\/$/, "")}/admin/users`
-                    : undefined
-                }
-                onDismiss={() => setFirstViewsSiteId(undefined)}
-              />
-            ) : null}
-            {children}
-          </>
-        )}
+        <ShellHeadProvider value={shellHead}>
+          {awaitingSiteTracking ? (
+            siteTracking.failed ? (
+              <div className="flex min-h-[280px] items-center justify-center text-sm text-destructive">
+                <LoadFailedContent
+                  messages={messages}
+                  onRetry={siteTracking.retry}
+                />
+              </div>
+            ) : null
+          ) : awaitingFirstView ? (
+            <InstallScriptPage
+              messages={messages}
+              siteId={activeSite.id}
+              title={siteNavLabel(section ?? "overview", messages)}
+            />
+          ) : (
+            <>
+              {section === "overview" &&
+              activeSite &&
+              firstViewsSiteId === activeSite.id ? (
+                <FirstViewsBanner
+                  messages={messages}
+                  reportsHref={buildSettingsPath("notifications")}
+                  inviteHref={
+                    canManage
+                      ? `${gatewayUrl.replace(/\/$/, "")}/admin/users`
+                      : undefined
+                  }
+                  onDismiss={() => setFirstViewsSiteId(undefined)}
+                />
+              ) : null}
+              {children}
+            </>
+          )}
+        </ShellHeadProvider>
       </AppShellLayout>
     </DashboardQueryProvider>
+  );
+}
+
+/**
+ * The bar above the page on phones (#47's thumb-sized one, in OpenSEO's
+ * Optic finish): the sidebar's toggle and the lockup, both 40px tall.
+ */
+function MobileTopBar({ messages }: { messages: AppMessages }) {
+  const { toggleSidebar } = useSidebar();
+  return (
+    <div className="o-topbar md:hidden">
+      <button
+        type="button"
+        aria-label={messages.appNav.toggleSidebar}
+        className={cn(btnClass("quiet", "lg"), "o-icon-btn")}
+        onClick={toggleSidebar}
+      >
+        <SidebarSimpleIcon aria-hidden className="size-5" />
+      </button>
+      <Link href="/" className="o-brand min-w-0">
+        <Wordmark name={messages.appName} />
+      </Link>
+    </div>
   );
 }

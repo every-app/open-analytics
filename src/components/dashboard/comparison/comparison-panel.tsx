@@ -19,13 +19,8 @@ import {
   ResponsiveDialogTitle,
 } from "@insightflare/ui/responsive-dialog";
 import { VerticalScrollMask } from "@insightflare/ui/vertical-scroll-mask";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ChartColumnStackedIcon,
-  CheckIcon,
-  ListFilterIcon,
-  XIcon,
-} from "lucide-react";
 
 import { FilterDslEditor } from "@/components/dashboard/filters/filter-editor";
 import { SavedFilterSelect } from "@/components/dashboard/filters/filter-panel";
@@ -100,7 +95,7 @@ function ComparisonFilterDialog({
         onPointerDown={(event) => event.stopPropagation()}
       >
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle icon={ListFilterIcon}>
+          <ResponsiveDialogTitle>
             {messages.dashboardHeader.compareCustomFilter}
           </ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
@@ -283,7 +278,7 @@ export function ComparisonPanel({
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => setCustomFilterDialogOpen(true)}
                 >
-                  <ListFilterIcon data-icon="inline-start" />
+                  <FunnelSimpleIcon data-icon="inline-start" />
                   <span className="min-w-0 truncate">
                     {messages.dashboardHeader.compareCustomFilter}
                   </span>
@@ -302,10 +297,9 @@ export function ComparisonPanel({
         <VerticalScrollMask className="min-h-0 flex-1">
           {options}
         </VerticalScrollMask>
-        <div className="flex shrink-0 justify-end gap-2 border-t border-border bg-background pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            <XIcon data-icon="inline-start" />
-            <span>{messages.dashboardHeader.compareCancel}</span>
+        <div className="flex shrink-0 justify-end gap-2 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            {messages.dashboardHeader.compareCancel}
           </Button>
           <Button
             type="button"
@@ -318,8 +312,7 @@ export function ComparisonPanel({
               })
             }
           >
-            <CheckIcon data-icon="inline-start" />
-            <span>{messages.dashboardHeader.compareApply}</span>
+            {messages.dashboardHeader.compareApply}
           </Button>
         </div>
       </div>
@@ -340,10 +333,5 @@ export function ComparisonPanel({
   );
 }
 export function ComparisonPanelTitle({ messages }: { messages: AppMessages }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <ChartColumnStackedIcon className="size-4" />
-      <span>{messages.dashboardHeader.compareTitle}</span>
-    </span>
-  );
+  return <span>{messages.dashboardHeader.compareTitle}</span>;
 }

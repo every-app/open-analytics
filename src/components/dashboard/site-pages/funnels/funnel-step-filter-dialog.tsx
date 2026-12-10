@@ -5,7 +5,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@insightflare/ui/responsive-dialog";
-import { ListFilterIcon } from "lucide-react";
 
 import { FilterDslEditor } from "@/components/dashboard/filters/filter-editor";
 import type { TimeWindow } from "@/lib/dashboard/query-state";
@@ -36,9 +35,7 @@ export function FunnelStepFilterDialog({
         onPointerDownCapture={(event) => event.stopPropagation()}
       >
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle icon={ListFilterIcon}>
-            {labels.stepFilter}
-          </ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{labels.stepFilter}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         <ResponsiveDialogBody
           scrollable={false}

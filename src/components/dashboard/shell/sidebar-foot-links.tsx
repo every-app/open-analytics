@@ -1,5 +1,5 @@
 import { SidebarFooter, SidebarMenu } from "@insightflare/ui/sidebar";
-import { SettingsIcon } from "lucide-react";
+import { GearSixIcon } from "@phosphor-icons/react";
 
 import { buildSettingsPath } from "@/lib/dashboard/paths";
 import type { AppMessages } from "@/lib/i18n/messages";
@@ -24,7 +24,7 @@ export function SidebarFootLinks({
       <SidebarMenu>
         <SidebarNavLink
           href={buildSettingsPath()}
-          icon={SettingsIcon}
+          icon={GearSixIcon}
           label={messages.appNav.settings}
           isActive={settingsActive}
           onNavigate={onNavigate}

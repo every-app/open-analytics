@@ -5,6 +5,7 @@ import {
 import type { TooltipProps } from "recharts";
 
 import { intlLocale } from "./chart-format";
+import type { ChartDateFormatter } from "./chart-time";
 import {
   downsampleTrafficData,
   fillMissingTrafficData,
@@ -167,7 +168,7 @@ export function TrafficPairTooltip({
 }: TooltipProps<number, string> & {
   viewsLabel: string;
   visitorsLabel: string;
-  tooltipFormatter: Intl.DateTimeFormat;
+  tooltipFormatter: ChartDateFormatter;
   countFormatter: Intl.NumberFormat;
 }) {
   if (!active || !payload?.length) return null;
@@ -220,7 +221,7 @@ export function TrafficPairComparisonTooltip({
   comparisonLabel: string;
   viewsLabel: string;
   visitorsLabel: string;
-  tooltipFormatter: Intl.DateTimeFormat;
+  tooltipFormatter: ChartDateFormatter;
   countFormatter: Intl.NumberFormat;
 }) {
   if (!active || !payload?.length) return null;

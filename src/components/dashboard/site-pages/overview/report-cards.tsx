@@ -7,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@insightflare/ui/select";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRightIcon } from "lucide-react";
 
 import {
   DeviceMeta,
@@ -59,7 +59,6 @@ import {
 import type { FilterDocument } from "@/lib/filter-contract/index";
 import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
-import { cn } from "@/lib/utils";
 
 import type { DashboardLoad } from "./dashboard-load";
 import {
@@ -271,11 +270,7 @@ function openInNewTab(url: string, event: MouseEvent<HTMLElement>) {
 }
 
 function MonoLabel({ row }: { row: ReportRow }) {
-  return (
-    <span className={cn("break-words", row.mono && "font-mono")}>
-      {row.displayLabel ?? row.label}
-    </span>
-  );
+  return <span className="break-words">{row.displayLabel ?? row.label}</span>;
 }
 
 function PageLabel({
@@ -290,7 +285,7 @@ function PageLabel({
   const url = resolvePageUrl(row.label, siteDomain);
   const label = row.displayLabel ?? row.label;
   return (
-    <span className="inline-flex items-center gap-2 break-words font-mono">
+    <span className="inline-flex items-center gap-2 break-words">
       <span className="break-words">{label}</span>
       {url ? (
         <Clickable
@@ -462,7 +457,7 @@ export function OverviewReportCards({
             label={row.label}
           />
         ) : (
-          <span className="font-mono">
+          <span>
             <LabelWithOptionalIcon
               label={row.displayLabel ?? row.label}
               showIcon
@@ -840,7 +835,7 @@ export function OverviewReportCards({
   };
 
   return (
-    <section className="grid items-stretch gap-6 xl:grid-cols-2">
+    <section className="grid items-stretch gap-4 xl:grid-cols-2">
       <div className="min-w-0">
         <ReportCard
           {...shared}

@@ -89,7 +89,9 @@ export const MetricAreaChart = memo(function MetricAreaChart({
       className="pointer-events-none h-full w-full"
       aria-hidden
     >
-      <div className="relative h-full w-full">
+      {/* The line's start fades out with a mask: a painted fade in the card's
+          colour showed as a box on a glass panel. */}
+      <div className="relative h-full w-full [mask-image:linear-gradient(to_right,transparent,black_20px)]">
         <ChartContainer className="h-full w-full aspect-auto">
           <AreaChart
             data={chartDataWithComparison}
@@ -128,7 +130,6 @@ export const MetricAreaChart = memo(function MetricAreaChart({
             ) : null}
           </AreaChart>
         </ChartContainer>
-        <div className="absolute inset-y-0 left-0 z-10 w-5 bg-gradient-to-r from-card via-card/80 to-transparent" />
       </div>
     </div>
   );

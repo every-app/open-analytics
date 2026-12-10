@@ -97,10 +97,9 @@ export function FunnelChangeRateInline({
   if (value === null) return null;
   const Icon = value >= 0 ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <span
-      className={`inline-flex shrink-0 items-end gap-0.5 font-mono text-xs leading-none ${changeRateClass(value)}`}
-    >
-      <Icon className="size-3.5" />
+    // Only the arrow takes the colour, as on the dashboard.
+    <span className="inline-flex shrink-0 items-center gap-0.5 text-xs leading-4 text-muted-foreground tabular-nums">
+      <Icon aria-hidden className={`size-3 ${changeRateClass(value)}`} />
       {formatChangeRate(locale, value)}
     </span>
   );
@@ -209,8 +208,8 @@ export function FunnelVisualization(props: FunnelVisualizationProps) {
 
         return (
           <div key={step.id} className="min-w-0 space-y-2">
-            <div className="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-start gap-x-2 text-sm">
-              <span className="flex h-full items-center justify-center pt-0.5 text-2xl font-semibold leading-none tracking-tight text-muted-foreground tabular-nums">
+            <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 text-sm">
+              <span className="grid size-5 place-items-center rounded-full bg-[var(--o-fill,var(--muted))] text-xs leading-none font-semibold text-muted-foreground shadow-[inset_0_0_0_1px_var(--o-line-2,transparent)] tabular-nums">
                 {numberFormat(locale, index + 1)}
               </span>
               <div className="min-w-0 space-y-2">
@@ -252,7 +251,7 @@ export function FunnelVisualization(props: FunnelVisualizationProps) {
                     ) : (
                       <span
                         key="ready"
-                        className="shrink-0 pt-0.5 font-mono text-xs font-medium text-muted-foreground"
+                        className="shrink-0 text-xs leading-5 text-muted-foreground tabular-nums"
                       >
                         {dropOffLabel}
                       </span>
@@ -260,21 +259,29 @@ export function FunnelVisualization(props: FunnelVisualizationProps) {
                   </AutoTransition>
                 </div>
                 <div className={hasComparison ? "space-y-1" : undefined}>
-                  <div className="relative h-4 overflow-hidden bg-muted">
+                  {/* The bar, then its rate in a column of its own, so
+                      every step's rate lines up and a full bar keeps it. */}
+                  <div className="flex h-4 items-center gap-3">
                     <AutoTransition
                       initial={false}
                       transitionKey={loading ? "loading" : rate}
                       duration={0.18}
                       type="fade"
                       presenceMode="wait"
-                      className="absolute inset-0"
+                      className="relative h-2 min-w-0 flex-1"
                     >
                       {loading ? (
-                        <Skeleton key="loading" className="h-full w-full" />
+                        <Skeleton
+                          key="loading"
+                          className="h-2 w-full rounded-full"
+                        />
                       ) : (
-                        <div key="ready" className="relative h-full w-full">
+                        <div
+                          key="ready"
+                          className="relative h-2 w-full overflow-hidden rounded-full bg-[var(--o-fill,var(--muted))]"
+                        >
                           <div
-                            className="absolute inset-y-0 left-0 bg-primary transition-[width] motion-reduce:transition-none"
+                            className="absolute inset-y-0 left-0 rounded-full bg-[var(--chart-1)] transition-[width] motion-reduce:transition-none"
                             style={{
                               width:
                                 barRate <= 0
@@ -282,18 +289,12 @@ export function FunnelVisualization(props: FunnelVisualizationProps) {
                                   : `${Math.max(2, barRate * 100)}%`,
                             }}
                           />
-                          <span
-                            className="absolute inset-y-0 flex items-center whitespace-nowrap pl-1 font-mono text-[11px] font-medium leading-none text-muted-foreground"
-                            style={{
-                              left: `${barRate * 100}%`,
-                              transform: "translateX(0.375rem)",
-                            }}
-                          >
-                            {percentFormat(locale, barRate)}
-                          </span>
                         </div>
                       )}
                     </AutoTransition>
+                    <span className="w-12 shrink-0 text-right text-xs leading-4 text-muted-foreground tabular-nums">
+                      {loading ? null : percentFormat(locale, barRate)}
+                    </span>
                   </div>
                   {hasComparison ? (
                     <AutoTransition
@@ -306,7 +307,7 @@ export function FunnelVisualization(props: FunnelVisualizationProps) {
                       duration={0.18}
                       type="fade"
                       presenceMode="wait"
-                      className="relative h-1 overflow-hidden bg-muted"
+                      className="relative mr-15 h-1 overflow-hidden rounded-full bg-[var(--o-fill,var(--muted))]"
                     >
                       {comparisonLoading ? (
                         <Skeleton
@@ -322,7 +323,7 @@ export function FunnelVisualization(props: FunnelVisualizationProps) {
                       ) : (
                         <div
                           key="comparison-ready"
-                          className="h-full bg-warning/80 transition-[width] motion-reduce:transition-none"
+                          className="h-full rounded-full bg-[var(--chart-secondary)] transition-[width] motion-reduce:transition-none"
                           style={{
                             width:
                               comparisonBarRate <= 0

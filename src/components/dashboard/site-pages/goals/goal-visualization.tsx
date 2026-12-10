@@ -106,14 +106,14 @@ export function GoalVisualizationAdapter({
     comparisonLoading || Boolean(comparisonVisitorSummary);
 
   const visitorConversion: GoalConversionProgressDisplay = {
-    label: `${labels.visitors} ${labels.conversion}`,
+    label: labels.visitorConversion,
     value: visitorProgress.value,
     valueText: percentFormat(locale, visitorProgress.valueTextRate),
     loading,
     transitionKey: transitionKey(visitorSummary, loading),
     comparison: progressComparisonVisible
       ? {
-          label: `${labels.visitors} ${labels.conversion} comparison`,
+          label: `${labels.visitorConversion} comparison`,
           value: comparisonProgress.value,
           valueText: percentFormat(locale, comparisonProgress.valueTextRate),
           loading: comparisonLoading,

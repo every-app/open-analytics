@@ -1,24 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@insightflare/ui/alert-dialog";
 import { Input } from "@insightflare/ui/input";
 import { Skeleton } from "@insightflare/ui/skeleton";
-import { Spinner } from "@insightflare/ui/spinner";
 import { Switch } from "@insightflare/ui/switch";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRightIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 
 import { CodeBlock } from "@/components/common/code-block";
 import { CopyButton } from "@/components/common/copy-button";
+import { ConfirmAction } from "@/components/optic";
 import { DangerRow, DangerZone } from "@/components/settings/danger-zone";
 import { LabelWithInfo } from "@/components/settings/info-tooltip";
 import { SaveButton } from "@/components/settings/save-button";
@@ -33,7 +23,8 @@ import { buildSitePath } from "@/lib/dashboard/paths";
 import { dashboardShellQueryOptions } from "@/lib/dashboard/route-query";
 import { requestAdminService } from "@/lib/dashboard-api/client/admin-service";
 import type { SiteData } from "@/lib/dashboard-api/client/edge";
-import { useRouter } from "@/lib/router";
+import { formatI18nTemplate } from "@/lib/i18n/template";
+import Link, { useRouter } from "@/lib/router";
 import {
   normalizeSiteScriptSettings,
   type SiteScriptSettings,
@@ -378,7 +369,20 @@ export function SettingsClientPage({
   }
 
   return (
-    <SettingsPage title={persistedName} subtitle={copy.title}>
+    <SettingsPage
+      title={copy.title}
+      parent={
+        <>
+          <Link href="/" className="o-crumb-link">
+            {messages.appNav.allSites}
+          </Link>
+          <CaretRightIcon aria-hidden />
+          <Link href={buildSitePath(currentSiteSlug)} className="o-crumb-link">
+            {persistedName}
+          </Link>
+        </>
+      }
+    >
       <SettingsSection title={copy.sections.install.title}>
         <SettingsCard>
           <div className="space-y-3 px-5 py-4">
@@ -528,7 +532,7 @@ export function SettingsClientPage({
 
       <details className="group space-y-3">
         <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-base font-semibold tracking-tight [&::-webkit-details-marker]:hidden">
-          <ChevronRightIcon
+          <CaretRightIcon
             aria-hidden
             className="size-4 text-muted-foreground transition-transform group-open:rotate-90"
           />
@@ -562,45 +566,26 @@ export function SettingsClientPage({
           label={copy.deleteTitle}
           description={copy.deleteSubtitle}
           action={copy.delete}
+          actionLabel={formatI18nTemplate(copy.deleteNamedLabel, {
+            name: persistedName,
+          })}
           disabled={savingGeneral || savingTracker || deleting}
           onClick={() => setDeleteDialogOpen(true)}
         />
       </DangerZone>
 
-      <AlertDialog
-        open={deleteDialogOpen}
-        onOpenChange={(open) => {
-          if (deleting) return;
-          setDeleteDialogOpen(open);
-        }}
-      >
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogTitle icon={Trash2Icon}>
-              {copy.deleteTitle}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {copy.deleteConfirm}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>
-              {messages.settingsNav.cancel}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={deleting}
-              onClick={(event) => {
-                event.preventDefault();
-                void handleDelete();
-              }}
-            >
-              {deleting ? <Spinner className="size-4" /> : null}
-              {deleting ? copy.deleting : copy.delete}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleteDialogOpen ? (
+        <ConfirmAction
+          title={formatI18nTemplate(copy.deleteNamed, { name: persistedName })}
+          confirmLabel={copy.delete}
+          cancelLabel={messages.settingsNav.cancel}
+          pending={deleting}
+          onClose={() => setDeleteDialogOpen(false)}
+          onConfirm={() => void handleDelete()}
+        >
+          {copy.deleteConfirm}
+        </ConfirmAction>
+      ) : null}
     </SettingsPage>
   );
 }

@@ -8,7 +8,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@insightflare/ui/select";
-import { PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import {
+  MagnifyingGlassIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { BlockingRuleGeoSearchDialog } from "@/components/dashboard/admin/blocking-rule-geo-search-dialog";
@@ -222,7 +226,7 @@ export function BlockingRulesList({
                       disabled={locked}
                       onClick={() => setSearchRowId(row.id)}
                     >
-                      <SearchIcon />
+                      <MagnifyingGlassIcon />
                     </Button>
                   ) : null}
                   <Button
@@ -234,7 +238,7 @@ export function BlockingRulesList({
                     disabled={locked}
                     onClick={() => remove(row.id)}
                   >
-                    <Trash2Icon />
+                    <TrashIcon />
                   </Button>
                 </div>
                 {invalid ? (

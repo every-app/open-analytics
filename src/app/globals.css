@@ -1,5 +1,9 @@
 @import "@insightflare/ui/styles.css";
 @import "@insightflare/product-ui/styles.css";
+@import "../styles/optic.css";
+@import "../styles/optic/workspace.css";
+@import "../styles/optic/status.css";
+@import "../styles/optic/analytics.css";
 @source "../";
 
 @layer base {

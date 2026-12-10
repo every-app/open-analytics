@@ -38,43 +38,43 @@ export function TabbedScrollMaskCard<T extends string = string>({
   return (
     <Card className={cn("gap-0 py-0 overflow-hidden", className)}>
       {headerHidden ? null : (
-        <div className="border-b">
+        <div>
           <Tabs
             value={value}
             onValueChange={(next) => onValueChange(next as T)}
             className="gap-0"
           >
-            <div className="flex items-center gap-1 px-2 py-1">
-              <OverlayScrollbar
-                axis="horizontal"
-                className="min-w-0 flex-1"
-                contentClassName="w-max min-w-full"
-                syncKey={value}
-              >
-                <TabsList
-                  variant="line"
-                  className={cn(
-                    "h-10 w-max min-w-max justify-start gap-1 border-0 px-0",
-                    tabsListClassName,
-                  )}
+            <div className="flex items-center gap-2 px-[var(--o-pad,20px)] pt-4 pb-3">
+              {tabs.length === 1 ? (
+                // One view: the panel's title, not a one-option control.
+                <h2 className="o-panel-title min-w-0 flex-1 truncate">
+                  {tabs[0]?.label}
+                </h2>
+              ) : (
+                <OverlayScrollbar
+                  axis="horizontal"
+                  className="min-w-0 flex-1"
+                  contentClassName="w-max min-w-full"
+                  syncKey={value}
                 >
-                  {tabs.map((tab) => (
-                    <TabsTrigger
-                      key={tab.value}
-                      value={tab.value}
-                      className={cn(
-                        // On phones the tabs sit closer, so three fit
-                        // beside Details, and each is tapped across the
-                        // strip's whole height.
-                        "h-8 flex-none px-3 text-xs max-sm:px-2 max-md:before:absolute max-md:before:inset-x-0 max-md:before:-inset-y-1",
-                        tabTriggerClassName,
-                      )}
-                    >
-                      {tab.label}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </OverlayScrollbar>
+                  <TabsList
+                    className={cn(
+                      "w-max min-w-max justify-start",
+                      tabsListClassName,
+                    )}
+                  >
+                    {tabs.map((tab) => (
+                      <TabsTrigger
+                        key={tab.value}
+                        value={tab.value}
+                        className={cn("flex-none", tabTriggerClassName)}
+                      >
+                        {tab.label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </OverlayScrollbar>
+              )}
               {headerRight ? (
                 <div className="shrink-0">{headerRight}</div>
               ) : null}
@@ -85,7 +85,7 @@ export function TabbedScrollMaskCard<T extends string = string>({
 
       <VerticalScrollMask
         className={cn("max-h-[60vh]", viewportClassName)}
-        contentClassName="pt-1.5"
+        contentClassName=""
         syncKey={syncKey}
         maskClassName="from-card via-card/80 to-transparent"
       >

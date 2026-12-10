@@ -1,4 +1,3 @@
-import { Button } from "@insightflare/ui/button";
 import {
   Card,
   CardContent,
@@ -8,8 +7,9 @@ import {
 import { MetricSummaryGrid } from "@insightflare/ui/metric-summary-grid";
 import { Skeleton } from "@insightflare/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { ChartLineIcon, PencilIcon, Trash2Icon } from "lucide-react";
 
+import { DetailCloseButton } from "@/components/dashboard/site-pages/common/detail-close-button";
+import { EditDeleteActions } from "@/components/dashboard/site-pages/common/edit-delete-actions";
 import {
   fetchGoalSummary,
   fetchGoalTimeseries,
@@ -78,10 +78,12 @@ function updatedLabel(
 ): string {
   const date = new Date(timestampSeconds * 1000);
   if (!Number.isFinite(date.getTime())) return labels.updated;
+  // "Nov 9", with the year only when it isn't this year (OpenSEO's style).
+  const thisYear = date.getFullYear() === new Date().getFullYear();
   return `${labels.updated} ${new Intl.DateTimeFormat(intlLocale(locale), {
     month: "short",
     day: "numeric",
-    year: "numeric",
+    year: thisYear ? undefined : "numeric",
   }).format(date)}`;
 }
 function conversionRateChange(
@@ -131,17 +133,19 @@ function GoalDetailSkeleton({
 }) {
   return (
     <div className="min-w-0 space-y-6 p-4 md:p-6">
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0 space-y-2">
+      {/* On phones the × stays beside the title, and Edit and ⋯ go under it. */}
+      <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 space-y-2">
           <Skeleton className="h-7 w-56 max-w-full" />
           <Skeleton className="h-4 w-44" />
         </div>
         {canManage ? (
-          <div className="flex items-center justify-end gap-2 self-start">
+          <div className="flex items-center justify-end gap-2 self-start max-md:order-last max-md:w-full max-md:justify-start">
             <Skeleton className="h-9 w-20" />
             <Skeleton className="h-9 w-20" />
           </div>
         ) : null}
+        <DetailCloseButton label={labels.close} />
       </div>
       <MetricSummaryGrid
         items={[
@@ -161,14 +165,14 @@ function GoalDetailSkeleton({
           },
           {
             id: "visitor-conversion",
-            label: `${labels.visitors} ${labels.conversion}`,
+            label: labels.visitorConversion,
             value: "",
             detail: "",
             loading: true,
           },
           {
             id: "session-conversion",
-            label: `${labels.sessions} ${labels.conversion}`,
+            label: labels.sessionConversion,
             value: "",
             detail: "",
             loading: true,
@@ -406,7 +410,7 @@ export function GoalDetail({
         },
     {
       id: "visitor-conversion",
-      label: `${labels.visitors} ${labels.conversion}`,
+      label: labels.visitorConversion,
       value: goalMetricRate(goalSummary, "visitors", locale),
       detail:
         comparisonDetail(
@@ -417,13 +421,10 @@ export function GoalDetail({
       loading: metricLoading,
     },
     scrollGoal
-      ? hiddenItem(
-          "session-conversion",
-          `${labels.sessions} ${labels.conversion}`,
-        )
+      ? hiddenItem("session-conversion", labels.sessionConversion)
       : {
           id: "session-conversion",
-          label: `${labels.sessions} ${labels.conversion}`,
+          label: labels.sessionConversion,
           value: goalMetricRate(goalSummary, "sessions", locale),
           detail:
             comparisonDetail(
@@ -443,8 +444,8 @@ export function GoalDetail({
 
   return (
     <div className="min-w-0 space-y-6 p-4 md:p-6">
-      <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0 space-y-2">
+      <div className="flex min-w-0 flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 space-y-2">
           <h2 className="truncate text-xl font-semibold">{goal.name}</h2>
           <p className="text-sm text-muted-foreground">
             {updatedLabel(locale, labels, goal.updatedAt)}
@@ -454,27 +455,15 @@ export function GoalDetail({
           </p>
         </div>
         {canManage ? (
-          <div className="flex items-center justify-end gap-2 self-start">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={actionPending}
-              onClick={onEdit}
-            >
-              <PencilIcon data-icon="inline-start" />
-              {labels.edit}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={actionPending}
-              onClick={onDelete}
-            >
-              <Trash2Icon data-icon="inline-start" />
-              {labels.delete}
-            </Button>
-          </div>
+          <EditDeleteActions
+            className="max-md:order-last max-md:w-full max-md:justify-start"
+            labels={labels}
+            disabled={actionPending}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
         ) : null}
+        <DetailCloseButton label={labels.close} />
       </div>
 
       {summary.isError ? (
@@ -489,10 +478,7 @@ export function GoalDetail({
 
       <Card className="min-w-0 overflow-visible">
         <CardHeader>
-          <CardTitle className="inline-flex items-center gap-2">
-            <ChartLineIcon className="size-4" />
-            {labels.timeseries}
-          </CardTitle>
+          <CardTitle>{labels.timeseries}</CardTitle>
         </CardHeader>
         <CardContent>
           {timeseries.isError ? (

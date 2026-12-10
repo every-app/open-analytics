@@ -1,6 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Button } from "@insightflare/ui/button";
-import { Input } from "@insightflare/ui/input";
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -8,7 +7,10 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@insightflare/ui/responsive-dialog";
-import { Maximize2Icon, SearchIcon } from "lucide-react";
+import {
+  ArrowsOutSimpleIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
 
 import {
   TabbedDataTableCard,
@@ -24,7 +26,6 @@ import { DASHBOARD_CARD_ROW_LIMIT } from "@/lib/edge/analytics/contract/dashboar
 import type { FilterDocument } from "@/lib/filter-contract/index";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { formatI18nTemplate } from "@/lib/i18n/template";
-import { cn } from "@/lib/utils";
 
 import type { ReportRow, ReportSortKey } from "./types";
 
@@ -187,8 +188,9 @@ export function ReportCard<TTab extends string>({
         className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground max-md:h-10"
         onClick={() => setDetailsOpen(true)}
       >
-        <Maximize2Icon data-icon="inline-start" className="size-3.5" />
-        {messages.dashboard.details}
+        <ArrowsOutSimpleIcon data-icon="inline-start" className="size-3.5" />
+        {/* On phones the icon alone, so three tabs fit beside it. */}
+        <span className="max-sm:sr-only">{messages.dashboard.details}</span>
       </Button>
     ) : null;
   const extraTab = extraTabs.find((tab) => tab.value === activeTab);
@@ -315,23 +317,25 @@ function ReportDetailsDialog<TTab extends string>({
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent desktopClassName="max-w-4xl">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle icon={Maximize2Icon}>
-            {heading}
-          </ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{heading}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
-        <ResponsiveDialogBody scrollable={false} className="space-y-3">
-          <div className="relative">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
+        <ResponsiveDialogBody
+          scrollable={false}
+          className="space-y-3 max-md:px-4 max-md:pb-4"
+        >
+          {/* Optic's search field: the icon inside the well, before the text. */}
+          <label className="o-field">
+            <MagnifyingGlassIcon aria-hidden />
+            <input
+              type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={formatI18nTemplate(messages.overview.searchInTab, {
                 tab: tab.label,
               })}
               aria-label={messages.common.search}
-              className="pl-8"
             />
-          </div>
+          </label>
           {open ? (
             <TabbedDataTableCard<TTab, ReportRow, ReportSortKey>
               messages={messages}
@@ -360,8 +364,10 @@ function ReportDetailsDialog<TTab extends string>({
                 labels: messages.common.tableExport,
                 filename: `${title}-${tab.label}`,
               }}
-              className={cn("max-h-[65dvh]")}
-              viewportClassName="max-h-[calc(65dvh-3rem)]"
+              // The dialog's own face holds the table, so no second panel; a
+              // fixed height, so the dialog doesn't grow as the rows land.
+              className="oa-flat h-[60dvh]"
+              viewportClassName="max-h-[calc(60dvh-3rem)]"
             />
           ) : null}
         </ResponsiveDialogBody>

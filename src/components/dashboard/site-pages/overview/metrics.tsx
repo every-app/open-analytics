@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { MetricAreaChart } from "@insightflare/product-ui/charts";
 import { Card, CardContent } from "@insightflare/ui/card";
-import { Spinner } from "@insightflare/ui/spinner";
 
 import { MetricTrendChart } from "@/components/dashboard/charts/metric-trend-chart";
 import { LoadFailedContent } from "@/components/dashboard/common/table-states";
@@ -9,6 +8,7 @@ import {
   dashboardComparisonLabel,
   useDashboardComparisonQuery,
 } from "@/components/dashboard/comparison/use-dashboard-comparison-query";
+import { Panel } from "@/components/optic";
 import {
   replaceUrlWithoutNavigation,
   useLiveSearchParams,
@@ -25,7 +25,6 @@ import type { FilterDocument } from "@/lib/filter-contract/index";
 import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
 import { usePathname } from "@/lib/router";
-import { cn } from "@/lib/utils";
 
 import type { DashboardLoad } from "./dashboard-load";
 import { useOverviewSummaryQuery } from "./metrics-data";
@@ -84,15 +83,6 @@ const COUNT_STATS: ReadonlySet<TopStat> = new Set([
 ]);
 
 /** Two columns on phones, three from large screens, with inner borders. */
-function statCellBorderClasses(index: number): string {
-  return cn(
-    index % 2 !== 0 && "border-l",
-    index >= 2 && "border-t",
-    index % 3 !== 0 ? "lg:border-l" : "lg:border-l-0",
-    index >= 3 ? "lg:border-t" : "lg:border-t-0",
-  );
-}
-
 /**
  * The top stats, and under them the main graph of the one that is picked.
  * Picking a stat redraws the graph with it and keeps it in the address. A
@@ -196,89 +186,76 @@ export function OverviewMetricsSection({
   const retry = () => void summary.refetch();
 
   return (
-    <div className="space-y-6">
-      <Card className="gap-0 py-0">
-        <CardContent className="px-0">
-          {failed ? (
-            <div className="flex min-h-[172px] items-center justify-center text-sm text-destructive">
-              <LoadFailedContent messages={messages} onRetry={retry} />
-            </div>
-          ) : (
-            <section
-              className="grid grid-cols-2 lg:grid-cols-3"
-              aria-label={messages.dashboard.statsLabel}
-            >
-              {tiles.map((tile, index) => {
-                const active = tile.stat === selected;
-                return (
-                  <button
-                    type="button"
-                    key={tile.stat}
-                    aria-pressed={active}
-                    onClick={() => selectStat(tile.stat)}
-                    className={cn(
-                      "group @container relative min-h-[86px] cursor-pointer text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                      "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:z-20 after:h-0.5 after:transition-colors",
-                      active
-                        ? "after:bg-primary"
-                        : "after:bg-transparent hover:after:bg-border",
-                      statCellBorderClasses(index),
-                    )}
-                  >
-                    {/* A narrow tile starts the sparkline under the label,
-                        so no text sits on the line. */}
-                    <div className="absolute inset-y-0 right-0 w-1/2 min-w-0 @max-sm:top-7">
-                      <MetricAreaChart
-                        points={tile.trend}
-                        color={METRIC_AREA_COLOR}
-                        animationKey={`${window.from}:${window.to}:${comparisonQuery?.mode ?? "none"}`}
-                        comparisonPoints={tile.comparisonTrend}
-                        comparisonColor={COMPARISON_AREA_COLOR}
-                      />
-                    </div>
-                    <div className="pointer-events-none relative z-10 flex min-h-[86px] min-w-0 flex-col justify-between px-3 py-2.5">
-                      <p
-                        className={cn(
-                          "mb-2 truncate text-xs",
-                          active
-                            ? "font-medium text-foreground"
-                            : "text-muted-foreground group-hover:text-foreground",
-                        )}
-                      >
-                        {labels[tile.stat]}
-                      </p>
-                      {data ? (
-                        <p
-                          className={cn(
-                            "flex flex-col items-start gap-1 text-2xl font-semibold leading-none tracking-tight tabular-nums transition-opacity",
-                            refreshing && "opacity-60",
-                          )}
+    <div className="flex flex-col gap-4">
+      <Panel as="div">
+        {failed ? (
+          <div className="flex min-h-[172px] items-center justify-center text-sm text-destructive">
+            <LoadFailedContent messages={messages} onRetry={retry} />
+          </div>
+        ) : (
+          <section
+            className="oa-tiles"
+            aria-label={messages.dashboard.statsLabel}
+          >
+            {tiles.map((tile) => {
+              const active = tile.stat === selected;
+              return (
+                <button
+                  type="button"
+                  key={tile.stat}
+                  aria-pressed={active}
+                  data-on={active || undefined}
+                  onClick={() => selectStat(tile.stat)}
+                  className="oa-tile"
+                >
+                  <div className="oa-tile-spark">
+                    <MetricAreaChart
+                      points={tile.trend}
+                      color={METRIC_AREA_COLOR}
+                      animationKey={`${window.from}:${window.to}:${comparisonQuery?.mode ?? "none"}`}
+                      comparisonPoints={tile.comparisonTrend}
+                      comparisonColor={COMPARISON_AREA_COLOR}
+                    />
+                  </div>
+                  <div className="oa-tile-text">
+                    <span className="oa-tile-k">{labels[tile.stat]}</span>
+                    {data ? (
+                      <>
+                        <span
+                          className="oa-tile-v"
+                          data-stale={refreshing || undefined}
                         >
-                          <span>
-                            {tile.current === null
-                              ? "—"
-                              : tile.format(tile.current)}
-                          </span>
+                          {tile.current === null
+                            ? "—"
+                            : tile.format(tile.current)}
+                        </span>
+                        <span className="oa-tile-d">
                           <ChangeRateInline
                             value={tile.change}
                             lowerIsBetter={LOWER_IS_BETTER.has(tile.stat)}
                           />
-                        </p>
-                      ) : (
-                        <div className="inline-flex h-6 items-center">
-                          <Spinner className="size-5" />
-                        </div>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </section>
-          )}
-        </CardContent>
-      </Card>
+                        </span>
+                      </>
+                    ) : (
+                      // The value's and the change's lines, as ghosts.
+                      <>
+                        <span className="flex h-8 items-center">
+                          <span className="o-skel block h-3 w-16 rounded-[var(--o-r-xs)]" />
+                        </span>
+                        <span className="flex h-4 items-center">
+                          <span className="o-skel block h-2 w-10 rounded-[var(--o-r-xs)]" />
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </section>
+        )}
+      </Panel>
       <Card className="overflow-visible">
-        <CardContent>
+        <CardContent className="px-4">
           {failed ? (
             <div className="flex h-[280px] items-center justify-center text-sm text-destructive">
               <LoadFailedContent messages={messages} onRetry={retry} />

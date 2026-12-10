@@ -13,7 +13,7 @@ import {
 } from "@insightflare/ui/drawer";
 import { JsonTreePanel } from "@insightflare/ui/json-tree";
 import { Separator } from "@insightflare/ui/separator";
-import { ActivityIcon, GlobeIcon } from "lucide-react";
+import { GlobeIcon, PulseIcon } from "@phosphor-icons/react";
 
 import {
   formatPathWithHash,
@@ -940,7 +940,7 @@ export function RealtimeLogEventDetailsDrawer({
       <DrawerContent className="!w-full !max-w-none sm:!w-[min(58vw,34rem)]">
         <DrawerHeader className="border-b">
           <div className="flex min-w-0 items-center gap-2">
-            <ActivityIcon className="size-4 shrink-0 text-muted-foreground" />
+            <PulseIcon className="size-4 shrink-0 text-muted-foreground" />
             <DrawerTitle>{messages.realtime.detailsTitle}</DrawerTitle>
           </div>
           <DrawerDescription>{displayData.title}</DrawerDescription>

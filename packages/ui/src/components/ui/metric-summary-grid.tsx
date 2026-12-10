@@ -164,7 +164,9 @@ function MetricSummaryCell({
   );
 
   const cellClassName = cn(
-    "min-w-0 bg-card p-5 text-left",
+    // Hairlines on each cell's right and bottom, clipped at the card's edge,
+    // so a short last row leaves the card's own face, not a grey block.
+    "min-w-0 p-5 text-left shadow-[1px_0_0_var(--border),0_1px_0_var(--border)]",
     item.onClick &&
       "cursor-pointer transition-colors hover:bg-foreground/[0.03]",
     item.pressed && "bg-foreground/[0.04]",
@@ -203,7 +205,7 @@ export function MetricSummaryGrid({
           aria-label={ariaLabel}
           role={ariaLabel ? "group" : undefined}
           className={cn(
-            "grid grid-cols-1 gap-px overflow-hidden bg-border/70",
+            "grid grid-cols-1 overflow-hidden",
             COLUMN_CLASSES[columns],
           )}
         >

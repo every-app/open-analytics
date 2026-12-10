@@ -8,7 +8,6 @@ import {
   BreadcrumbPage,
 } from "@insightflare/ui/breadcrumb";
 import { Button } from "@insightflare/ui/button";
-import { Input } from "@insightflare/ui/input";
 import { Label } from "@insightflare/ui/label";
 import { OverlayScrollbar } from "@insightflare/ui/overlay-scrollbar";
 import {
@@ -21,8 +20,8 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@insightflare/ui/responsive-dialog";
+import { ArrowLeftIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 
 import {
   GeoBreadcrumbSeparator,
@@ -362,7 +361,7 @@ export function BlockingRuleGeoSearchDialog({
         drawerClassName="overflow-hidden"
       >
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle icon={SearchIcon}>
+          <ResponsiveDialogTitle>
             {title} · {copy.searchTitle}
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
@@ -407,14 +406,14 @@ export function BlockingRuleGeoSearchDialog({
               <Label htmlFor={`blocking-rule-geo-search-${field}`}>
                 {copy.searchInputLabel} · {searchScopeLabel}
               </Label>
-              <div className="relative">
-                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
+              <div className="o-field">
+                <MagnifyingGlassIcon aria-hidden />
+                <input
                   id={`blocking-rule-geo-search-${field}`}
+                  type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={copy.searchInputPlaceholder}
-                  className="pl-8"
                   autoFocus
                 />
               </div>

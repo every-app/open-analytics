@@ -13,7 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@insightflare/ui/select";
-import { CheckIcon, ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  CaretDownIcon,
+  CheckIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 
 import type { TimeWindow } from "@/lib/dashboard/query-state";
@@ -91,7 +96,7 @@ function FieldPicker({
           className="h-8 w-full justify-between border-input bg-transparent py-2 pr-2 pl-2.5 text-xs font-normal whitespace-nowrap dark:bg-input/30"
         >
           <span className="min-w-0 truncate text-left">{selectedLabel}</span>
-          <ChevronDownIcon
+          <CaretDownIcon
             data-icon="inline-end"
             className="shrink-0 text-muted-foreground"
           />
@@ -314,7 +319,7 @@ function ConditionEditor({
           aria-label={messages.teamManagement.notifications.removeCondition}
           onClick={onRemove}
         >
-          <Trash2Icon />
+          <TrashIcon />
           <span className="sr-only">
             {messages.teamManagement.notifications.removeCondition}
           </span>

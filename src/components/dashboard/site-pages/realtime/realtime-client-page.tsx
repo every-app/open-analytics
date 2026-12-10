@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatedNumber } from "@insightflare/ui/animated-number";
-import { AutoTransition } from "@insightflare/ui/auto-transition";
 
 import { RealtimeLogStreamCard } from "@/components/dashboard/realtime/realtime-log-stream-card";
 import {
@@ -8,11 +7,13 @@ import {
   realtimeStatusText,
 } from "@/components/dashboard/realtime/realtime-status-indicator";
 import { RealtimeTrafficTrendCard } from "@/components/dashboard/realtime/realtime-traffic-trend-card";
+import { AppPageHead } from "@/components/dashboard/shell/page-head";
 import type { RealtimeMapStageProps } from "@/components/dashboard/site-pages/realtime/realtime-map-stage";
 import {
   parseRealtimeCardFilters,
   RealtimeSummaryCardsSection,
 } from "@/components/dashboard/site-pages/realtime/realtime-summary-cards-section";
+import { Panel } from "@/components/optic";
 import { useTheme } from "@/components/theme-provider";
 import { useRealtimeChannelSelector } from "@/hooks/use-realtime-channel";
 import { useLiveSearchParams } from "@/lib/dashboard/client/history";
@@ -62,7 +63,7 @@ const RealtimeMapStage = dynamic<RealtimeMapStageProps>(
     ),
   {
     ssr: false,
-    loading: () => <div className="absolute inset-0 bg-muted/20" />,
+    loading: () => <div className="o-skel absolute inset-0 rounded-none" />,
   },
 );
 export function RealtimeClientPage({
@@ -106,126 +107,92 @@ export function RealtimeClientPage({
 
   const showRealtimeMetrics = realtime.hasConnected;
   const statusLabel = realtimeStatusText(messages, realtime.status);
+  const metrics = [
+    {
+      key: "active",
+      label: messages.realtime.activeNow,
+      value: realtime.activeNow,
+    },
+    {
+      key: "visitors",
+      label: messages.realtime.visitorsLast30m,
+      value: realtime.visitorsLast30m,
+    },
+    {
+      key: "views",
+      label: messages.realtime.viewsLast30m,
+      value: realtime.viewsLast30m,
+    },
+  ];
 
   return (
-    <div className="space-y-6 pb-6">
-      <div className="relative h-[min(72svh,calc(100svh-10.5rem))] min-h-[18rem] sm:min-h-[22rem] overflow-hidden">
-        <RealtimeMapStage
-          siteId={siteId}
-          theme={effectiveTheme}
-          points={realtime.points}
-        />
+    <div className="oa-stack pb-6">
+      <AppPageHead
+        title={messages.navigation.realtime}
+        oneRow
+        // Connected is the normal state, so only the others are said.
+        actions={
+          realtime.status === "connected" ? null : (
+            <span className="oa-live-status">
+              <RealtimeStatusDot status={realtime.status} />
+              {statusLabel}
+            </span>
+          )
+        }
+      />
 
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-background via-background/65 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-background via-background/60 to-transparent" />
-
-        <div className="pointer-events-none absolute left-4 top-4 z-10 md:left-6 md:top-6">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {messages.navigation.realtime}
-          </h1>
-        </div>
-
-        <div className="absolute bottom-4 left-4 z-10 inline-flex w-auto max-w-[calc(100vw-2rem)] md:left-6 md:max-w-[calc(100vw-3rem)]">
-          <div className="w-auto max-w-full">
-            <div className="space-y-3">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                {messages.realtime.liveMetrics}
-              </p>
-              <div className="min-w-0">
-                <AutoTransition
-                  type="fade"
-                  duration={0.16}
-                  initial={false}
-                  presenceMode="wait"
-                  className="inline-flex max-w-full items-end"
-                >
-                  {showRealtimeMetrics ? (
-                    <div
-                      key="realtime-metrics-value"
-                      className="inline-flex max-w-full items-end gap-2 font-semibold text-foreground"
-                    >
-                      <AnimatedNumber
-                        value={realtime.activeNow}
-                        continuous={enableRollingNumber}
-                        className="text-3xl leading-none tabular-nums md:text-4xl"
-                        style={NUMBER_FLOW_BASELINE_STYLE}
-                      />
-                      <span className="pb-0.5 text-xl leading-none text-muted-foreground/70 md:text-2xl tabular-nums">
-                        /
-                      </span>
-                      <AnimatedNumber
-                        value={realtime.visitorsLast30m}
-                        continuous={enableRollingNumber}
-                        className="text-3xl leading-none tabular-nums md:text-4xl"
-                        style={NUMBER_FLOW_BASELINE_STYLE}
-                      />
-                      <span className="pb-0.5 text-xl leading-none text-muted-foreground/70 md:text-2xl tabular-nums">
-                        /
-                      </span>
-                      <AnimatedNumber
-                        value={realtime.viewsLast30m}
-                        continuous={enableRollingNumber}
-                        className="text-3xl leading-none tabular-nums md:text-4xl"
-                        style={NUMBER_FLOW_BASELINE_STYLE}
-                      />
-                    </div>
-                  ) : (
-                    <span
-                      key="realtime-metrics-empty"
-                      className="inline-flex items-end text-3xl font-semibold leading-none text-foreground tabular-nums md:text-4xl"
-                    >
-                      -- / -- / --
-                    </span>
-                  )}
-                </AutoTransition>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <AutoTransition
-                  type="fade"
-                  duration={0.16}
-                  initial={false}
-                  presenceMode="wait"
-                  className="inline-flex items-center gap-2"
-                >
-                  <span
-                    key={`realtime-status-${realtime.status}`}
-                    className="inline-flex items-center gap-2"
-                  >
-                    <RealtimeStatusDot status={realtime.status} />
-                    <span>{statusLabel}</span>
-                  </span>
-                </AutoTransition>
-              </div>
+      {/* The counts change in place: each has its own column, a fixed line
+          height and tabular figures, so nothing around them moves. */}
+      <Panel as="div" className="oa-live">
+        <dl className="o-metrics oa-live-metrics">
+          {metrics.map((metric) => (
+            <div className="o-metric" key={metric.key}>
+              <dt>{metric.label}</dt>
+              <dd>
+                {showRealtimeMetrics ? (
+                  <AnimatedNumber
+                    value={metric.value}
+                    continuous={enableRollingNumber}
+                    className="o-v"
+                    style={NUMBER_FLOW_BASELINE_STYLE}
+                  />
+                ) : (
+                  <span className="o-v o-nil">–</span>
+                )}
+              </dd>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto w-full max-w-[1400px] px-4 md:px-6">
-        <div className="space-y-6">
-          <RealtimeTrafficTrendCard
-            locale={locale}
-            messages={messages}
-            hasConnected={realtime.hasConnected}
-            events={realtime.events}
-          />
-          <RealtimeLogStreamCard
-            locale={locale}
-            messages={messages}
-            hasConnected={realtime.hasConnected}
-            events={realtime.events}
-            visits={realtime.visits}
-          />
-          <RealtimeSummaryCardsSection
-            locale={locale}
-            messages={messages}
+          ))}
+        </dl>
+        <div className="oa-live-map">
+          <RealtimeMapStage
             siteId={siteId}
-            siteDomain={siteDomain}
-            visits={realtime.visits}
-            filters={filters}
+            theme={effectiveTheme}
+            points={realtime.points}
           />
         </div>
-      </div>
+      </Panel>
+
+      <RealtimeTrafficTrendCard
+        locale={locale}
+        messages={messages}
+        hasConnected={realtime.hasConnected}
+        events={realtime.events}
+      />
+      <RealtimeLogStreamCard
+        locale={locale}
+        messages={messages}
+        hasConnected={realtime.hasConnected}
+        events={realtime.events}
+        visits={realtime.visits}
+      />
+      <RealtimeSummaryCardsSection
+        locale={locale}
+        messages={messages}
+        siteId={siteId}
+        siteDomain={siteDomain}
+        visits={realtime.visits}
+        filters={filters}
+      />
     </div>
   );
 }

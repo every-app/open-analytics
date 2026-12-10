@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Badge } from "@insightflare/ui/badge";
 import {
   Card,
   CardContent,
@@ -101,7 +100,6 @@ export function FunnelCardSkeleton({
       <CardHeader className="flex items-center justify-between gap-3 space-y-0">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Skeleton className="h-5 w-44" />
-          <Skeleton className="h-5 w-16" />
         </div>
         <div className="pointer-events-none">
           <FunnelActions
@@ -191,7 +189,7 @@ export function FunnelCard({
   return (
     <div ref={ref} className="h-full min-w-0">
       <Card
-        className="h-full min-w-0 cursor-pointer transition-colors hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-ring"
+        className="oa-card-link h-full min-w-0 cursor-pointer"
         role="button"
         tabIndex={0}
         aria-label={`${labels.open}: ${funnel.name}`}
@@ -207,11 +205,6 @@ export function FunnelCard({
             <CardTitle className="min-w-0 truncate text-base">
               {funnel.name}
             </CardTitle>
-            <Badge variant="outline" className="shrink-0">
-              {funnel.progressionScope === "visitor"
-                ? labels.visitors
-                : labels.sessions}
-            </Badge>
           </div>
           <FunnelActions
             labels={labels}

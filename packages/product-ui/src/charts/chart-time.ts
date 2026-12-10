@@ -3,12 +3,42 @@ import type { ChartLocale, DashboardInterval } from "./types";
 
 export type ChartAxisDateFormat = "compact" | "regular" | "time";
 
+/** What a chart needs of a date format: an Intl.DateTimeFormat fits. */
+export interface ChartDateFormatter {
+  format(date?: Date | number): string;
+  formatToParts(date?: Date | number): Intl.DateTimeFormatPart[];
+}
+
+/**
+ * OpenSEO's date style: "Nov 9", and "Nov 9, 2025" when the date isn't in
+ * this year (in the reporting time zone).
+ */
+function yearWhenNotThisYear(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): ChartDateFormatter {
+  const { timeZone } = options;
+  const year = new Intl.DateTimeFormat("en", { timeZone, year: "numeric" });
+  const thisYear = year.format(new Date());
+  const without = new Intl.DateTimeFormat(locale, options);
+  const withYear = new Intl.DateTimeFormat(locale, {
+    ...options,
+    year: "numeric",
+  });
+  const pick = (date?: Date | number) =>
+    year.format(date ?? new Date()) === thisYear ? without : withYear;
+  return {
+    format: (date) => pick(date).format(date),
+    formatToParts: (date) => pick(date).formatToParts(date),
+  };
+}
+
 export function createChartAxisDateFormatter(
   locale: ChartLocale,
   interval: DashboardInterval,
   timeZone: string,
   format: ChartAxisDateFormat = "compact",
-): Intl.DateTimeFormat {
+): ChartDateFormatter {
   const resolvedLocale = intlLocale(locale);
   if (format === "time") {
     return new Intl.DateTimeFormat(resolvedLocale, {
@@ -17,52 +47,23 @@ export function createChartAxisDateFormatter(
       minute: "2-digit",
     });
   }
-
-  if (format === "regular") {
-    if (interval === "minute" || interval === "hour") {
-      return new Intl.DateTimeFormat(resolvedLocale, {
-        timeZone,
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    }
-    if (interval === "month") {
-      return new Intl.DateTimeFormat(resolvedLocale, {
-        timeZone,
-        year: "numeric",
-        month: "short",
-      });
-    }
-    return new Intl.DateTimeFormat(resolvedLocale, {
+  // Compact and regular read the same: "Nov 9", "Nov 9, 14:00", "Nov".
+  if (interval === "minute" || interval === "hour") {
+    return yearWhenNotThisYear(resolvedLocale, {
       timeZone,
       month: "short",
-      day: "numeric",
-    });
-  }
-
-  if (interval === "minute" || interval === "hour") {
-    return new Intl.DateTimeFormat(resolvedLocale, {
-      timeZone,
-      month: "numeric",
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     });
   }
-  if (interval === "day") {
-    return new Intl.DateTimeFormat(resolvedLocale, {
-      timeZone,
-      month: "numeric",
-      day: "numeric",
-    });
+  if (interval === "month") {
+    return yearWhenNotThisYear(resolvedLocale, { timeZone, month: "short" });
   }
-  return new Intl.DateTimeFormat(resolvedLocale, {
+  return yearWhenNotThisYear(resolvedLocale, {
     timeZone,
-    year: "2-digit",
     month: "short",
-    day: interval === "week" ? "numeric" : undefined,
+    day: "numeric",
   });
 }
 
@@ -70,16 +71,12 @@ export function createChartTooltipDateFormatter(
   locale: ChartLocale,
   interval: DashboardInterval,
   timeZone: string,
-): Intl.DateTimeFormat {
-  const dateOptions: Intl.DateTimeFormatOptions = {
+): ChartDateFormatter {
+  const intraday = interval === "minute" || interval === "hour";
+  return yearWhenNotThisYear(intlLocale(locale), {
     timeZone,
-    year: "numeric",
     month: "short",
     day: "numeric",
-  };
-  if (interval === "minute" || interval === "hour") {
-    dateOptions.hour = "2-digit";
-    dateOptions.minute = "2-digit";
-  }
-  return new Intl.DateTimeFormat(intlLocale(locale), dateOptions);
+    ...(intraday ? { hour: "2-digit", minute: "2-digit" } : {}),
+  });
 }

@@ -51,6 +51,7 @@ export const Clickable = forwardRef<HTMLDivElement, ClickableProps>(
     return (
       <motion.div
         ref={ref}
+        data-slot="clickable"
         role="button"
         tabIndex={disabled ? -1 : 0}
         aria-label={ariaLabel}

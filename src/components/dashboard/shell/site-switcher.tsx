@@ -7,16 +7,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@insightflare/ui/dropdown-menu";
-import { useRouteContext } from "@tanstack/react-router";
 import {
+  CaretUpDownIcon,
   CheckIcon,
-  ChevronsUpDownIcon,
-  LayoutGridIcon,
+  GearSixIcon,
   PlusIcon,
-} from "lucide-react";
+  SquaresFourIcon,
+} from "@phosphor-icons/react";
+import { useRouteContext } from "@tanstack/react-router";
 
 import { CreateSiteDialog } from "@/components/dashboard/admin/create-site-dialog";
 import { SiteBrandIcon } from "@/components/dashboard/common/site-brand-icon";
+import { Favicon } from "@/components/optic";
 import { buildSitePath } from "@/lib/dashboard/paths";
 import type { AppMessages } from "@/lib/i18n/messages";
 import Link from "@/lib/router";
@@ -55,35 +57,29 @@ export function SiteSwitcher({
   const allSitesHref = navHref("/");
   const { teamContext } = useRouteContext({ from: "/_app" });
   const [createSiteOpen, setCreateSiteOpen] = useState(false);
+  // Managers open a site's settings from the switcher's menu.
+  const manageable = canManage && activeSite !== undefined;
 
   return (
     <>
       <DropdownMenu>
+        {/* OpenSEO's project switcher: the one place a page names its site,
+            so the name gets the whole row and wraps rather than being cut.
+            Site settings lives in its menu. */}
         <DropdownMenuTrigger
           aria-label={messages.appNav.switchSite}
-          className="flex min-w-0 items-center gap-2 rounded-lg border border-sidebar-border bg-card px-3 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-12 max-md:gap-3"
+          className="o-switcher"
         >
-          {activeSite ? (
-            <SiteBrandIcon
-              siteId={activeSite.id}
-              siteName={activeSite.name}
-              domain={activeSite.domain}
-              iconSrc={activeSite.iconPath}
-            />
-          ) : (
-            <LayoutGridIcon className="size-4 shrink-0 text-muted-foreground" />
-          )}
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-medium max-md:text-base">
+          <SiteMark site={activeSite} />
+          <span className="o-switcher-text">
+            <span className="o-switcher-name">
               {activeSite?.name ?? messages.appNav.allSites}
             </span>
             {activeSite?.domain && activeSite.domain !== activeSite.name ? (
-              <span className="truncate text-xs text-muted-foreground">
-                {activeSite.domain}
-              </span>
+              <span className="o-switcher-domain">{activeSite.domain}</span>
             ) : null}
           </span>
-          <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
+          <CaretUpDownIcon className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
@@ -91,7 +87,7 @@ export function SiteSwitcher({
         >
           <DropdownMenuItem asChild className={MENU_ITEM_CLASS}>
             <Link href={allSitesHref} onClick={onNavigate}>
-              <LayoutGridIcon />
+              <SquaresFourIcon />
               <span className="flex-1">{messages.appNav.allSites}</span>
               {activeSite ? null : <CheckIcon className="ml-auto" />}
             </Link>
@@ -136,6 +132,20 @@ export function SiteSwitcher({
           {canManage ? (
             <>
               <DropdownMenuSeparator />
+              {manageable ? (
+                <DropdownMenuItem asChild className={MENU_ITEM_CLASS}>
+                  <Link
+                    href={buildSitePath(activeSite.slug, "settings")}
+                    aria-current={
+                      activeSection === "settings" ? "page" : undefined
+                    }
+                    onClick={onNavigate}
+                  >
+                    <GearSixIcon />
+                    <span>{messages.navigation.settings}</span>
+                  </Link>
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 className={MENU_ITEM_CLASS}
                 onSelect={() => setCreateSiteOpen(true)}
@@ -156,5 +166,34 @@ export function SiteSwitcher({
         />
       ) : null}
     </>
+  );
+}
+
+/**
+ * The switcher's tile: the site's favicon, or the first letter of its name;
+ * all sites take the grid icon.
+ */
+function SiteMark({ site }: { site?: SidebarSite }) {
+  if (!site)
+    return (
+      <span className="o-switcher-mark" aria-hidden>
+        <SquaresFourIcon className="size-4" />
+      </span>
+    );
+  const letter = Array.from(site.name.trim())[0] ?? "";
+  return (
+    <span className="o-switcher-mark" aria-hidden>
+      {site.domain || site.iconPath ? (
+        // Keyed, so switching sites starts a fresh load of the new icon.
+        <Favicon
+          key={site.iconPath ?? site.domain}
+          domain={site.domain}
+          letter={letter}
+          src={site.iconPath}
+        />
+      ) : (
+        letter
+      )}
+    </span>
   );
 }

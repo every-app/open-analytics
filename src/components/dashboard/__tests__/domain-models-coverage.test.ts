@@ -129,8 +129,15 @@ describe("dashboard domain model helpers", () => {
     ).toMatchObject({ from: new Date(2024, 4, 6), to: new Date(2024, 4, 7) });
     expect(formatDateSpan("en", "UTC", undefined, 1)).toBe("");
     expect(
-      formatDateSpan("en", "UTC", Date.UTC(2024, 4, 6), Date.UTC(2024, 4, 7)),
-    ).toContain(" - ");
+      formatDateSpan("en", "UTC", Date.UTC(2024, 4, 6), Date.UTC(2024, 4, 8), {
+        now: Date.UTC(2024, 11, 8),
+      }),
+    ).toBe("May 6 – May 7");
+    expect(
+      formatDateSpan("en", "UTC", Date.UTC(2024, 4, 6), Date.UTC(2024, 4, 8), {
+        now: Date.UTC(2025, 0, 2),
+      }),
+    ).toBe("May 6, 2024 – May 7, 2024");
     expect(shiftTimeWindow(100, 200, "previous", 500)).toEqual({
       from: 0,
       to: 99,
@@ -169,9 +176,9 @@ describe("dashboard domain model helpers", () => {
     // Last month is October; a step back is September, not 30 days earlier.
     const september = stepTimeWindow("lastMonth", october, "previous", now);
     expect(september).toEqual(month(2026, 9));
-    expect(formatDateSpan("en", timeZone, september!.from, september!.to)).toBe(
-      "Sep 1, 2026 - Sep 30, 2026",
-    );
+    expect(
+      formatDateSpan("en", timeZone, september!.from, september!.to, { now }),
+    ).toBe("Sep 1 – Sep 30");
     // The custom range it became keeps stepping by month.
     expect(
       stepTimeWindow(

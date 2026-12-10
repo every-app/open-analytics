@@ -8,7 +8,6 @@ import {
   CardTitle,
 } from "@insightflare/ui/card";
 import { Skeleton } from "@insightflare/ui/skeleton";
-import { ChartPieIcon } from "lucide-react";
 
 import { numberFormat, percentFormat } from "../number-format";
 import { cn } from "../utils/cn";
@@ -131,10 +130,7 @@ export const ShareBreakdownView = memo(function ShareBreakdownView({
   return (
     <Card className={className}>
       <CardHeader className="gap-2">
-        <CardTitle className="inline-flex items-center gap-2">
-          <ChartPieIcon className="size-4" />
-          {title}
-        </CardTitle>
+        <CardTitle>{title}</CardTitle>
         <AutoResizer className="w-full" duration={0.2}>
           <AutoTransition
             className="grid min-w-0 grid-cols-2 gap-4"

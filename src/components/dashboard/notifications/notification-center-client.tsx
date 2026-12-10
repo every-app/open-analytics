@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@insightflare/ui/badge";
 import { Button } from "@insightflare/ui/button";
 import { Card, CardContent } from "@insightflare/ui/card";
-import { PageHeading } from "@insightflare/ui/page-heading";
 import { Spinner } from "@insightflare/ui/spinner";
-import { Tabs, TabsList, TabsTrigger } from "@insightflare/ui/tabs";
+import { BellIcon, CheckIcon, ChecksIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellIcon, CheckCheckIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { NotificationPreferencesPopover } from "@/components/dashboard/notifications/notification-preferences-popover";
+import { AppPageHead } from "@/components/dashboard/shell/page-head";
+import { btnClass, Panel, SectionMessage, Seg } from "@/components/optic";
 import { useReportingTimeZone } from "@/components/time-zone-provider";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { shortDateTime } from "@/lib/dashboard/format";
@@ -176,27 +176,23 @@ export function NotificationCenterClient({
   }
 
   return (
-    <div className="space-y-4">
-      <PageHeading
+    <div className="oa-stack">
+      <AppPageHead
         title={copy.title}
         actions={
           <>
             {/* An empty inbox has nothing to filter or mark. */}
             {allMessages.length > 0 ? (
               <>
-                <Tabs
+                <Seg
+                  label={copy.title}
                   value={view}
-                  onValueChange={(value) => {
-                    if (VIEWS.includes(value as InboxView)) {
-                      setView(value as InboxView);
-                    }
-                  }}
-                >
-                  <TabsList aria-label={copy.title}>
-                    <TabsTrigger value="all">{copy.tabs.all}</TabsTrigger>
-                    <TabsTrigger value="unread">{copy.tabs.unread}</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+                  onChange={setView}
+                  options={VIEWS.map((value) => ({
+                    value,
+                    label: copy.tabs[value],
+                  }))}
+                />
                 <Button
                   type="button"
                   variant="outline"
@@ -206,7 +202,7 @@ export function NotificationCenterClient({
                   {markingAll ? (
                     <Spinner data-icon="inline-start" />
                   ) : (
-                    <CheckCheckIcon data-icon="inline-start" />
+                    <ChecksIcon aria-hidden data-icon="inline-start" />
                   )}
                   <span>{copy.markAllRead}</span>
                 </Button>
@@ -229,16 +225,29 @@ export function NotificationCenterClient({
           </CardContent>
         </Card>
       ) : visible.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 py-12 text-center text-sm text-muted-foreground">
-            <BellIcon className="size-8 text-muted-foreground/70" />
-            <p>
-              {view === "unread" && allMessages.length > 0
-                ? copy.noUnread
-                : copy.empty}
-            </p>
-          </CardContent>
-        </Card>
+        view === "unread" && allMessages.length > 0 ? (
+          <Panel as="div">
+            <SectionMessage compact icon={CheckIcon} title={copy.noUnread} />
+          </Panel>
+        ) : (
+          <Panel as="div">
+            <SectionMessage
+              size="page"
+              icon={BellIcon}
+              title={copy.emptyTitle}
+              actions={
+                <Link
+                  href="/settings/notifications"
+                  className={btnClass("secondary", "sm")}
+                >
+                  {messages.settingsNav.notifications}
+                </Link>
+              }
+            >
+              {copy.empty}
+            </SectionMessage>
+          </Panel>
+        )
       ) : (
         <div className="space-y-3">
           {visible.map((item) => (

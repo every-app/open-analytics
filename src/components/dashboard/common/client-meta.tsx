@@ -1,10 +1,10 @@
 import { type ComponentType, memo, type ReactNode } from "react";
 import {
+  DeviceMobileIcon,
+  DevicesIcon,
+  DeviceTabletIcon,
   MonitorIcon,
-  MonitorSmartphoneIcon,
-  SmartphoneIcon,
-  TabletIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { decodeUrlDisplayValue } from "@/lib/dashboard/url-display";
 import { cn } from "@/lib/utils";
@@ -31,12 +31,12 @@ export function resolveDeviceTypeMeta(
     lowered.includes("computer") ||
     lowered === "pc";
   const Icon = isTablet
-    ? TabletIcon
+    ? DeviceTabletIcon
     : isMobile
-      ? SmartphoneIcon
+      ? DeviceMobileIcon
       : isDesktop
         ? MonitorIcon
-        : MonitorSmartphoneIcon;
+        : DevicesIcon;
   const label = isMissing
     ? missingLabel
     : isUnknown

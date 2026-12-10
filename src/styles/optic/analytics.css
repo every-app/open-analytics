@@ -1,0 +1,1202 @@
+/* OpenAnalytics on Optic. optic.css is OpenSEO's, copied as is; this sheet
+   holds what OpenAnalytics adds on top of it:
+   - the states Radix names differently from Base UI (OpenSEO's primitives),
+   - the shared shadcn pieces OpenSEO doesn't use (sheets, drawers, alert
+     dialogs, badges, skeletons, the spinner) refinished in the same glass,
+   - the frame outside the app (brand lockup, status cards), from OpenSEO's
+     auth.css and status.css,
+   - OpenAnalytics' own page pieces. */
+
+/* ═══════════════ Radix states ═══════════════ */
+/* Base UI marks an open trigger `data-popup-open`; Radix marks it
+   `data-state="open"` / `aria-expanded`. */
+.o-btn-secondary:is([data-state="open"], [aria-expanded="true"]):not(
+    [role="tab"]
+  ) {
+  background: var(--o-raised-hover);
+}
+.o-btn-quiet:is([data-state="open"], [aria-expanded="true"]):not([role="tab"]) {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+
+/* ═══════════════ Buttons ═══════════════ */
+.o-icon-btn.o-lg {
+  width: var(--o-h-lg);
+  padding: 0;
+}
+/* A button that reads as a link: accent text, no face. */
+.o-btn.o-btn-link {
+  height: auto;
+  padding: 0;
+  color: var(--o-accent-text);
+}
+.o-btn.o-btn-link:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.o-btn.o-btn-link svg {
+  color: currentColor;
+}
+/* An Optic button's icon is 16px whatever the icon library asks for. */
+.o-btn svg:not([class*="size-"]) {
+  width: 16px;
+  height: 16px;
+}
+.o-btn.o-sm svg:not([class*="size-"]) {
+  width: 14px;
+  height: 14px;
+}
+
+/* ═══════════════ Loading ═══════════════ */
+/* Optic's ghost and spinner, sized by the element's own classes. */
+.o-skel {
+  background: var(--o-ghost);
+  animation: o-pulse 1.4s ease-in-out infinite;
+}
+.o-spinner {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--o-track);
+  border-top-color: var(--o-accent-line);
+  animation: o-spin 0.8s linear infinite;
+}
+
+/* ═══════════════ Radix states ═══════════════ */
+/* Optic is written for Base UI's state attributes; the primitives here are
+   Radix, which marks the same states with data-state. */
+.o-switch[data-state="checked"] {
+  background: var(--o-accent-line);
+  box-shadow: inset 0 1px 2px rgba(0, 20, 70, 0.35);
+}
+.o-switch[data-state="checked"] .o-switch-thumb {
+  transform: translateX(14px);
+}
+.o-btn-secondary[data-state="open"] {
+  background: var(--o-raised-hover);
+}
+.o-btn-quiet[data-state="open"] {
+  background: var(--o-hover);
+  color: var(--o-ink);
+}
+.o-btn-quiet[data-state="open"] svg {
+  color: var(--o-ink-2);
+}
+
+/* ═══════════════ Dialogs built on the primitives ═══════════════ */
+/* Their corner × is Optic's o-dialog-x: on the title's line, clear of the
+   title. (o-btn is unlayered and positions itself, so this restates it.) */
+[data-slot="dialog-content"] > .o-dialog-x {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+@media (max-width: 639px) {
+  [data-slot="dialog-content"] > .o-dialog-x {
+    top: 16px;
+    right: 16px;
+  }
+}
+[data-slot="dialog-content"]:has(> .o-dialog-x) [data-slot="dialog-header"] {
+  padding-right: 32px;
+}
+/* A sheet's × sits on its header's line, at the top right. */
+[data-slot="sheet-content"] > .o-dialog-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+[data-slot="sheet-content"]:has(> .o-dialog-x) > [data-slot="sheet-header"] {
+  padding-right: 48px;
+}
+
+/* In a form, Radix puts a hidden input beside a switch or checkbox and shifts
+   it left by its own width; at a panel's left edge that pokes out of the
+   panel. It stays invisible and inert, beside the control instead. (Radix
+   sets the shift inline, hence !important.) */
+:root[data-finish="optic"]
+  :is(button[role="switch"], button[role="checkbox"])
+  + input[aria-hidden="true"] {
+  transform: none !important;
+}
+
+/* With the sidebar put away on desktop, the canvas keeps its inset on the
+   left too. (Optic's canvas rule sets the margin for an open sidebar.) */
+@media (min-width: 768px) {
+  :root[data-finish="optic"]
+    [data-slot="sidebar-inset"].o-canvas[data-sidebar-state="collapsed"] {
+    margin-left: 8px;
+  }
+}
+
+/* ═══════════════ Focus ═══════════════ */
+/* Optic's ring (a 2px --o-focus outline) on the shared primitives whose
+   Tailwind ring is faint (ring/50) or lost under Optic's own box-shadows:
+   table rows, nav rows, checkboxes and radios, the site cards and switcher,
+   charts and the map. Inside a panel the ring sits just inside the edge, so
+   the panel's overflow doesn't clip it. */
+:root[data-finish="optic"]
+  :is(
+    [data-slot="clickable"],
+    /* a Clickable that is also a menu trigger takes the trigger's slot */
+    div[role="button"][tabindex]:not([tabindex="-1"]),
+    [data-slot="sidebar-menu-button"],
+    .oa-focus,
+    .oa-site-link,
+    .recharts-surface,
+    canvas[tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+/* The map's deck.gl layer is a canvas that sets outline: none inline. */
+:root[data-finish="optic"] canvas[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--o-focus) !important;
+  outline-offset: -2px;
+}
+/* A menu or popover that holds focus itself, put there from the keyboard.
+   (Opened from the pointer, Radix keeps focus on the menu and Tab doesn't
+   move it, so no ring shows; check.mjs reports that as a miss.) */
+:root[data-finish="optic"]
+  :is(
+    [data-slot="dropdown-menu-content"],
+    [data-slot="popover-content"]
+  ):focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+:root[data-finish="optic"]
+  :is([data-slot="checkbox"], [data-slot="radio-group-item"]):focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 2px;
+}
+
+/* ═══════════════ Sheets, drawers and alert dialogs ═══════════════ */
+/* Sheets and drawers are frosted like Optic's menus and tips (o-lens): one
+   blur and one face from edge to edge, a 1px lit rim inside a crisp outline,
+   and a lifted shadow. Nothing refracts. An alert dialog is a dialog, so it
+   keeps Optic's dialog face. */
+:root[data-finish="optic"]
+  :is(
+    [data-slot="sheet-content"],
+    [data-slot="drawer-content"],
+    [data-slot="detail-drawer-content"]
+  ) {
+  isolation: isolate;
+  background: var(--o-float-face);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  backdrop-filter: blur(24px) saturate(1.8);
+  border-color: var(--o-frost-outline);
+  box-shadow:
+    0 0 0 0.5px var(--o-frost-outline),
+    inset 0 0 0 1px var(--o-frost-rim),
+    calc(var(--lx) * -12px) calc(var(--ly) * -20px) 50px -16px var(--o-shade-1),
+    0 2px 6px var(--o-shade-2);
+}
+:root[data-finish="optic"] [data-slot="alert-dialog-content"] {
+  isolation: isolate;
+  border-radius: 18px;
+  background: var(--o-float-face);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  backdrop-filter: blur(28px) saturate(1.5);
+  border-color: var(--o-line);
+  box-shadow:
+    0 0 0 0.5px var(--o-outline),
+    calc(var(--lx) * -12px) calc(var(--ly) * -20px) 50px -16px var(--o-shade-1),
+    0 2px 6px var(--o-shade-2);
+}
+/* A goal's or funnel's detail: a page of panels slid up over the page, its
+   top corners rounded as a panel's. Its face is the canvas, solid, so its
+   panels lift off it as they do on a page (a grey float face sat lighter
+   than the lifted dark panels and sank them) and the page's text doesn't
+   show through. The frost's rim and outline still edge it. */
+:root[data-finish="optic"] [data-slot="detail-drawer-content"] {
+  border: 0;
+  border-radius: var(--o-r-panel) var(--o-r-panel) 0 0;
+  background: var(--o-canvas);
+}
+:root[data-finish="optic"]
+  :is(
+    [data-slot="sheet-overlay"],
+    [data-slot="drawer-overlay"],
+    [data-slot="alert-dialog-overlay"]
+  ) {
+  background: var(--o-scrim);
+  backdrop-filter: blur(6px) saturate(1.2);
+}
+:root[data-finish="optic"]
+  :is(
+    [data-slot="sheet-title"],
+    [data-slot="drawer-title"],
+    [data-slot="alert-dialog-title"],
+    [data-slot="dialog-title"]
+  ) {
+  font-size: var(--o-t-md);
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-finish="optic"]
+  :is(
+    [data-slot="sheet-description"],
+    [data-slot="drawer-description"],
+    [data-slot="alert-dialog-description"],
+    [data-slot="dialog-description"]
+  ) {
+  color: var(--o-ink-2);
+}
+
+/* A table card inside a dialog (a report's Details): the dialog's face holds
+   it, so it drops its own glass. It reaches into the dialog's padding by its
+   own pad, so its text starts on the dialog's edge (16px on phones). */
+.o-panel.oa-flat {
+  --o-pad: 20px;
+  margin-inline: -20px;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding-block: 0;
+}
+.o-panel.oa-flat::before {
+  content: none;
+}
+@media (max-width: 767px) {
+  .o-panel.oa-flat {
+    --o-pad: 16px;
+    margin-inline: -16px;
+  }
+}
+
+/* ═══════════════ Badges ═══════════════ */
+/* A badge is an Optic tag: small, quiet, on a tint. */
+:root[data-finish="optic"] [data-slot="badge"] {
+  height: 20px;
+  border: 0;
+  border-radius: var(--o-r-xs);
+  font-family: var(--o-font);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+}
+:root[data-finish="optic"]
+  [data-slot="badge"]:is([data-variant="secondary"], [data-variant="outline"]) {
+  background: var(--o-fill);
+  color: var(--o-ink-2);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+}
+
+/* ═══════════════ Sidebar ═══════════════ */
+/* The current page's lozenge, and a count beside a row (unread messages). */
+:root[data-finish="optic"] [data-sidebar="menu-badge"] {
+  color: var(--o-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+/* The site switcher is Optic's .o-switcher on a Radix trigger, which marks
+   its open menu with data-state rather than data-popup-open. All sites takes
+   the grid icon on the ink tile. In the phone's drawer the name takes the
+   drawer's larger type, like its rows. */
+button.o-switcher[data-state="open"] {
+  background: var(--o-switcher-hover);
+}
+.o-switcher-mark > svg {
+  width: 16px;
+  height: 16px;
+}
+/* The sidebar renders on the server, so an icon can fail before React
+   hydrates; until it has loaded it stays hidden, so a broken one never shows
+   the browser's broken-image glyph over the letter. */
+.o-favi:not([data-loaded]) img {
+  visibility: hidden;
+}
+@media (max-width: 767px) {
+  .o-switcher {
+    min-height: 56px;
+  }
+  .o-switcher-name {
+    font-size: var(--o-t-md);
+    line-height: 22px;
+  }
+}
+/* The phone's top bar: thumb-sized, on the field like OpenSEO's. */
+.o-topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 52px;
+  padding: 0 6px;
+  box-shadow: inset 0 -1px 0 var(--o-line);
+}
+.o-topbar .o-brand {
+  height: 40px;
+  padding: 0 6px;
+  --o-brand-h: 18px;
+}
+
+/* ═══════════════ Brand lockup ═══════════════ */
+/* OpenAnalytics' mark (the silver tree) and its name, set like OpenSEO's
+   wordmark: one height drives both. */
+.o-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.o-brand.o-brand-sm {
+  --o-brand-h: 16px;
+  justify-content: flex-start;
+}
+.o-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--o-brand-h, 24px) * 0.3);
+  height: var(--o-brand-h, 24px);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  font-size: calc(var(--o-brand-h, 24px) * 1.06);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.o-wordmark > img {
+  width: calc(var(--o-brand-h, 24px) * 1.1);
+  height: calc(var(--o-brand-h, 24px) * 1.1);
+  flex: none;
+}
+:root[data-finish="optic"] [data-slot="sidebar-header"] > a.o-brand {
+  font-size: inherit;
+}
+
+/* ═══════════════ The frame outside the app ═══════════════ */
+/* From OpenSEO's auth.css: the lockup above a glass card. */
+.o-area-auth {
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-auth-shell-in {
+  margin: 0 auto auto;
+  padding-top: clamp(0px, calc(16vh - 56px), 120px);
+}
+.o-auth-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  width: 100%;
+  padding: 32px 0;
+}
+
+/* From OpenSEO's status.css: a card that stands in for a whole page. */
+.o-status {
+  width: 100%;
+  max-width: 448px;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.o-status.o-status-wide {
+  max-width: 672px;
+}
+.o-status-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 20px 0;
+  font-size: var(--o-t-md);
+  line-height: 22px;
+  font-weight: 600;
+}
+.o-status-title svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--o-bad);
+}
+.o-status-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  color: var(--o-ink-2);
+}
+.o-status-title + .o-status-body {
+  padding-top: 12px;
+}
+.o-status-body code {
+  padding: 1px 5px;
+  border-radius: var(--o-r-xs);
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line);
+  color: var(--o-ink);
+  font-family:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+.o-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+
+/* ═══════════════ Page head ═══════════════ */
+/* A site's pages keep the title and the date controls on one row on phones
+   too (the controls go icon-only there), so the reports start higher. */
+@media (max-width: 767px) {
+  .o-page-head.o-head-row {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .o-page-head.o-head-row .o-page-head-text {
+    min-width: 0;
+  }
+  .o-page-head.o-head-row h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .o-page-head.o-head-row .o-page-head-actions {
+    gap: 6px;
+  }
+  .o-page-head.o-head-stack .o-page-head-actions {
+    flex-basis: 100%;
+  }
+}
+
+/* ═══════════════ Settings rows ═══════════════ */
+/* OpenAnalytics' sections put rows straight in a flush body, so a row
+   carries the panel's padding and its hairline stays inside it. */
+.o-area-workspace .o-ws-row.o-ws-row-pad {
+  margin: 0 var(--o-pad);
+}
+.o-area-workspace .o-ws-row.o-ws-row-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.o-area-workspace .o-ws-row.o-ws-row-stacked .o-ws-row-ctl {
+  align-items: stretch;
+}
+/* A row's control: a field, a select, a switch or buttons, side by side. */
+.o-area-workspace .o-ws-row-ctl.o-ws-row-ctl-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.o-area-workspace .o-ws-row.o-ws-row-stacked .o-ws-row-ctl-inline,
+.o-area-workspace
+  .o-ws-sec
+  .o-ws-row
+  .o-ws-row-ctl-inline:has(> :only-child[data-slot="input"]) {
+  justify-content: stretch;
+}
+@container (max-width: 600px) {
+  .o-area-workspace .o-ws-row-ctl.o-ws-row-ctl-inline {
+    justify-content: flex-start;
+  }
+}
+/* Rows and the content after them share the section's hairlines. */
+.o-area-workspace .o-ws-sec-body > .o-ws-row-pad:first-child {
+  box-shadow: none;
+}
+
+/* ═══════════════ Text margins ═══════════════ */
+/* Optic zeroes h1-h3 and p margins on its pages, unlayered, which also
+   beats every Tailwind margin utility (mt-1, mb-4) on those elements. Hand
+   them back to the layers: Tailwind's preflight still zeroes them, the
+   utilities work again, and Optic's own classed rules (.o-msg p) still win. */
+:where(.o-page) :where(h1, h2, h3, p) {
+  margin: revert-layer;
+}
+
+/* ═══════════════ Display utilities on Optic pieces ═══════════════ */
+/* Tailwind's display utilities sit in a cascade layer and Optic's classes
+   don't, so where a page hides an Optic button or bar by width, say it again. */
+.o-btn.hidden {
+  display: none;
+}
+@media (min-width: 768px) {
+  .o-btn.md\:hidden,
+  .o-topbar {
+    display: none;
+  }
+}
+@media (min-width: 1280px) {
+  .o-btn.xl\:hidden {
+    display: none;
+  }
+  .o-btn.hidden.xl\:inline-flex {
+    display: inline-flex;
+  }
+}
+
+/* ═══════════════ Charts ═══════════════ */
+/* Chart series keep distinct high-contrast hues (OpenSEO, 2026-12-09: never
+   a one-hue ramp). A single series is the highlighted bar colour
+   (--o-bar-on, --chart-1). A comparison (the previous period) is orange,
+   --chart-secondary, drawn dashed; where a chart compares two measures, each
+   previous period keeps its measure's colour, dashed. Visitors and the rest
+   of their views are one bar: visitors --chart-1, the rest of the views
+   --chart-soft, a neutral grey (OpenSEO's last rank band is grey too; main
+   had a paler blue, one hue in two steps).
+   Series that name things (one per site) take the categorical slots in this
+   fixed order, never cycled: the dataviz method's validated eight, slot 1
+   swapped for Optic's blue. A colour under 3:1 against the panel moves in
+   that theme only, keeping its hue (teal, orange, amber, pink and the rest
+   grey on light; the rest grey on dark, a step lighter again for the lifted
+   #23282d panel, 2026-12-09).
+   Checked with validate_palette.js against the panels (#ffffff light,
+   #23282d dark): all pass, CVD ΔE 11.0 light and 10.1 dark, normal 17.6 and
+   21.1, every slot >= 3:1 (the lowest, pink on dark, 4.0:1). A ninth site
+   folds into --o-cat-rest. The pair (#1a5fd8 / #8b939d light, #5e9af8 /
+   #6b7580 dark) passes separation (CVD 20.4 and 18.0) and 3:1 (the dark grey
+   3.17:1); the grey is a neutral by design, so the validator's chroma floor,
+   meant for named series, flags it. Single-series charts here are lines and
+   meters, not bars, so they keep --o-bar-on; no chart rests in --o-bar. */
+:root[data-finish="optic"] {
+  --o-cat-1: light-dark(#1a5fd8, #5e9af8);
+  --o-cat-2: light-dark(#eb6a26, #e76624);
+  --o-cat-3: light-dark(#00a582, #00a888);
+  --o-cat-4: light-dark(#cb8200, #d28e05);
+  --o-cat-5: light-dark(#db6e9b, #e24d8b);
+  --o-cat-6: light-dark(#008a17, #0aac23);
+  --o-cat-7: light-dark(#6a4ce2, #9887ef);
+  --o-cat-8: light-dark(#ec4647, #eb6263);
+  --o-cat-rest: light-dark(#8b939d, #6b7580);
+
+  --chart-1: var(--o-bar-on);
+  --chart-2: var(--o-cat-2);
+  --chart-3: var(--o-cat-3);
+  --chart-4: var(--o-cat-4);
+  --chart-5: var(--o-cat-5);
+  --chart-soft: light-dark(#8b939d, #6b7580);
+  --chart-secondary: var(--o-cat-2);
+
+  /* Status inks the shared components read. */
+  --destructive: var(--o-bad);
+  --success: var(--o-good);
+  --warning: var(--o-warn);
+}
+
+/* ═══════════════ Tabs ═══════════════ */
+/* The shared tabs are Optic's segmented control: a recessed well, and the
+   current tab a glass lozenge inside its padding (rule 6). */
+:root[data-finish="optic"] [data-slot="tabs-list"][data-variant="default"] {
+  height: var(--o-h-md);
+  padding: 3px;
+  gap: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-well);
+  box-shadow:
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1.5px) 2px 0
+      var(--o-well-shade),
+    calc(var(--lx) * -1px) calc(var(--ly) * -1px) 0 0 var(--o-well-lip);
+  color: var(--o-ink-2);
+}
+:root[data-finish="optic"]
+  [data-slot="tabs-list"][data-variant="default"]
+  > [data-slot="tabs-trigger"] {
+  height: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--o-r-sm);
+  color: var(--o-ink-2);
+  font-family: var(--o-font);
+  font-size: var(--o-t-xs);
+  font-weight: 500;
+  box-shadow: none;
+}
+:root[data-finish="optic"]
+  [data-slot="tabs-list"][data-variant="default"]
+  > [data-slot="tabs-trigger"]:hover {
+  color: var(--o-ink);
+}
+:root[data-finish="optic"]
+  [data-slot="tabs-list"][data-variant="default"]
+  > [data-slot="tabs-trigger"][data-state="active"] {
+  --fresnel-r: 8px;
+  --sheen-len: 60%;
+  isolation: isolate;
+  color: var(--o-ink);
+  background: var(--o-lz-face);
+  box-shadow:
+    0 0 0 0.5px var(--o-outline),
+    calc(var(--lx) * -2px) calc(var(--ly) * -3px) 6px -3px var(--o-caustic),
+    0 1px 2px var(--o-shade-2);
+}
+:root[data-finish="optic"]
+  [data-slot="tabs-list"][data-variant="default"]
+  > [data-slot="tabs-trigger"][data-state="active"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(
+    calc(var(--la) + 180deg),
+    var(--o-sheen) 0%,
+    transparent 60%
+  );
+  box-shadow:
+    inset calc(var(--lx) * -1px) calc(var(--ly) * -1px) 0 0 var(--o-edge-hi),
+    inset 0 0 8px 0 var(--o-fresnel);
+}
+:root[data-finish="optic"]
+  [data-slot="tabs-list"][data-variant="default"]
+  > [data-slot="tabs-trigger"]:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+
+/* ═══════════════ Stat tiles ═══════════════ */
+/* A site's top stats: each tile picks the graph's line, like OpenSEO's
+   Search Console tiles. The picked tile is a flat fill, inset 5px in the
+   panel; the sparkline holds the tile's right half, under the label on a
+   narrow tile, so the change never sits on it. */
+.oa-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+}
+@media (min-width: 1024px) {
+  .oa-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.oa-tile {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  display: block;
+  min-width: 0;
+  min-height: 84px;
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: none;
+  color: var(--o-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.oa-tile:hover {
+  background: var(--o-hover);
+}
+/* The picked tile is a flat fill, as the current sidebar row is: no sheen
+   or shadow, so it doesn't outweigh the flat panel it sits in. (A glass face
+   alone vanishes on the white panel in light; OpenSEO's tiles show theirs
+   with a filled key box, which these don't have.) */
+.oa-tile[data-on] {
+  background: var(--o-nav-on);
+}
+.oa-tile:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+/* Inset as the text is (15px in the tile, 20px from the panel's edge), so the
+   line never runs to the tile's or the panel's edge. */
+.oa-tile-spark {
+  position: absolute;
+  top: 12px;
+  right: 15px;
+  bottom: 8px;
+  width: calc(50% - 15px);
+  min-width: 0;
+  pointer-events: none;
+}
+/* A narrow tile (two to a phone's row) sets its value a step smaller and
+   starts the sparkline under the label, so neither figure sits on the line. */
+@container (max-width: 200px) {
+  .oa-tile-spark {
+    top: 32px;
+    width: calc(42% - 15px);
+  }
+  .oa-tile-v {
+    font-size: var(--o-t-lg);
+    line-height: 32px;
+  }
+}
+.oa-tile-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 15px 13px;
+  pointer-events: none;
+}
+.oa-tile-k {
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.oa-tile[data-on] .oa-tile-k,
+.oa-tile:hover .oa-tile-k {
+  color: var(--o-ink);
+}
+.oa-tile-v {
+  font-size: var(--o-t-xl);
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 120ms;
+}
+.oa-tile-v[data-stale] {
+  opacity: 0.6;
+}
+.oa-tile-d {
+  display: flex;
+  align-items: center;
+  min-height: 16px;
+}
+.oa-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.oa-change svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* ═══════════════ Tables ═══════════════ */
+/* Report rows: hairlines in --o-line, and each row's share drawn as a soft
+   bar behind it in the dimmed chart blue (--o-bar-dim), which stays quiet
+   now that bars rest bright. */
+:root[data-finish="optic"] {
+  --oa-row-bar: color-mix(in oklab, var(--o-bar-dim) 30%, transparent);
+}
+:root[data-finish="optic"]
+  :is([data-slot="table-row"], [data-slot="table-header"] tr) {
+  border-color: var(--o-line);
+}
+:root[data-finish="optic"] [data-slot="table-head"] {
+  color: var(--o-ink-2);
+  font-weight: 500;
+}
+
+/* Chart tooltips are Optic's chart tips (o-tip on o-lens): the float face,
+   frosted from edge to edge, a lit rim and a crisp outline. */
+:root[data-finish="optic"] .recharts-tooltip-wrapper > div {
+  border: 0;
+  border-radius: var(--o-r-ctl);
+  background: var(--o-float-face);
+  font-family: var(--o-font);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    0 0 0 0.5px var(--o-frost-outline),
+    inset 0 0 0 1px var(--o-frost-rim),
+    calc(var(--lx) * -6px) calc(var(--ly) * -10px) 26px -8px var(--o-shade-1),
+    0 1px 2px var(--o-shade-2);
+}
+
+/* ═══════════════ Get started ═══════════════ */
+/* Optic's StartSteps, each step a link: the number, the title and a caret,
+   the whole cell the hit area. */
+.oa-start-steps li {
+  display: block;
+  padding: 0;
+}
+.oa-start-steps li::before {
+  content: none;
+}
+.oa-step {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--o-lead-gap);
+  width: 100%;
+  height: 100%;
+  padding: 18px var(--o-pad);
+  color: var(--o-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms;
+}
+.oa-step::before {
+  content: counter(o-start-step);
+  display: grid;
+  place-items: center;
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+  border-radius: 50%;
+  background: var(--o-fill);
+  box-shadow: inset 0 0 0 1px var(--o-line-2);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.oa-step:hover {
+  background: var(--o-hover);
+}
+.oa-step:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.oa-step-go {
+  width: 14px;
+  height: 14px;
+  color: var(--o-ink-3);
+  transition: translate 120ms;
+}
+.oa-step:hover .oa-step-go {
+  translate: 2px 0;
+  color: var(--o-ink-2);
+}
+.oa-start-done {
+  padding: 8px var(--o-pad) 12px;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+/* The done row and its list share the steps' text edge: each check sits in
+   the 20px lead box, its text 12px after (pad + 32). */
+.oa-start-done > button {
+  column-gap: var(--o-lead-gap);
+}
+.oa-start-done > button > svg:first-child,
+.oa-start-done li svg {
+  margin-inline: 3px;
+}
+.oa-start-done ul {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.oa-start-done li {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 20px;
+}
+.oa-start-done li svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+/* ═══════════════ All sites ═══════════════ */
+/* A chart under a PanelHead: on the panel's text edge. */
+.oa-panel-chart {
+  padding: 0 var(--o-pad) 16px;
+}
+/* A site's card: the name links the whole card (its ::after covers it);
+   the public link, the gear and the chart sit above that link. The icon
+   and the name share the lead column with SectionMessage's icon and text. */
+.oa-site {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.oa-site-head {
+  display: flex;
+  align-items: center;
+  gap: var(--o-lead-gap);
+  min-height: 56px;
+  padding: 12px var(--o-pad) 4px;
+}
+.oa-site-head > :first-child {
+  flex: none;
+}
+.oa-site-link {
+  outline: none;
+}
+.oa-site-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.oa-site-link:focus-visible::after {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.oa-site-domain {
+  overflow: hidden;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oa-site-actions {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-right: -6px;
+}
+.oa-site-go {
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  color: var(--o-ink-3);
+  transition:
+    translate 120ms,
+    color 120ms;
+}
+.oa-site:has(.oa-site-link:hover) .oa-site-go {
+  translate: 2px 0;
+  color: var(--o-ink-2);
+}
+.oa-site-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px var(--o-pad) 18px;
+}
+.oa-site-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+@media (min-width: 640px) {
+  .oa-site-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.oa-site-stat {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.oa-site-stat-k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+/* The chart's key: a visitors bar is the strong part, the rest of its views
+   the soft part above it. */
+.oa-key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.oa-key-views {
+  background: var(--chart-soft);
+}
+.oa-key-visitors {
+  background: var(--chart-1);
+}
+.oa-site-stat-v {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: var(--o-t-md);
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.oa-site-stat-v .oa-change {
+  font-weight: 400;
+}
+
+/* ═══════════════ Real-time ═══════════════ */
+/* The live counts (Optic's metrics) over the map, in one panel. */
+.oa-live {
+  overflow: hidden;
+}
+.oa-live-metrics {
+  margin: 0;
+  padding: 16px var(--o-pad) 18px;
+}
+.oa-live-metrics .o-v {
+  display: inline-block;
+  min-width: 2ch;
+}
+.oa-live-map {
+  position: relative;
+  height: clamp(240px, 42vh, 440px);
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.oa-live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+  white-space: nowrap;
+}
+/* The live log: one row per event under hairlines, the whole row the
+   button that opens its details. */
+.oa-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.oa-log > * + * {
+  box-shadow: inset 0 1px 0 var(--o-line);
+}
+.oa-log-row {
+  padding: 10px var(--o-pad);
+}
+.oa-log-ghost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 57px;
+}
+.oa-log-hit {
+  outline: none;
+  transition: background 120ms;
+}
+.oa-log-hit:hover {
+  background: var(--o-hover);
+}
+.oa-log-hit:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+/* On phones the three counts are rows: the name left, the count right. */
+@media (max-width: 639px) {
+  .oa-live-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 4px var(--o-pad);
+  }
+  .oa-live-metrics .o-metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+  }
+  .oa-live-metrics .o-metric + .o-metric {
+    box-shadow: inset 0 1px 0 var(--o-line);
+  }
+  .oa-live-metrics .o-metric dt {
+    font-size: var(--o-t-sm);
+    line-height: 20px;
+  }
+  .oa-live-metrics .o-metric dd {
+    margin: 0;
+  }
+  .oa-live-metrics .o-v {
+    font-size: var(--o-t-lg);
+    line-height: 24px;
+    text-align: right;
+  }
+}
+
+/* ═══════════════ Page stack ═══════════════ */
+/* An app page: its title row, then panels a gap apart, like Optic's
+   o-content. The title row keeps 20px under it, as in OpenSEO. */
+.oa-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--o-gap);
+  min-width: 0;
+}
+.oa-stack > .o-page-head {
+  padding-bottom: calc(20px - var(--o-gap));
+}
+
+/* ═══════════════ Goals & funnels ═══════════════ */
+/* A card that opens its detail: a hover wash and a focus outline (a ring
+   would be the glass's own box-shadow, which Optic owns). */
+.oa-card-link {
+  transition: background-color 120ms;
+}
+.oa-card-link:focus-visible,
+.oa-card-hit:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.oa-card-hit {
+  border-radius: inherit;
+  transition: background-color 120ms;
+}
+.oa-card-hit:hover {
+  background: var(--o-hover);
+}
+
+/* ═══════════════ First run: add the script ═══════════════ */
+/* Optic's first-run shape: the page-size message, then the platform and the
+   snippet on the message's text edge (pad + the lead box), then the status,
+   whose icon sits in the lead box too, so every line starts on one edge. */
+.oa-install-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 var(--o-pad) var(--o-pad)
+    calc(var(--o-pad) + var(--o-lead-ic) + var(--o-lead-gap));
+}
+.oa-install-platforms {
+  margin: -2px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.oa-install-status {
+  display: grid;
+  grid-template-columns: var(--o-lead-ic) minmax(0, 1fr);
+  column-gap: var(--o-lead-gap);
+  align-items: center;
+  padding: 14px var(--o-pad);
+  box-shadow: inset 0 1px 0 var(--o-line);
+  color: var(--o-ink-2);
+  font-size: var(--o-t-sm);
+}
+.oa-install-status[data-received="true"] {
+  color: var(--o-ink);
+}
+.oa-install-lead {
+  display: grid;
+  place-items: center;
+  width: var(--o-lead-ic);
+  height: var(--o-lead-ic);
+}
+.oa-install-lead svg {
+  width: 18px;
+  height: 18px;
+  color: var(--o-good);
+}
+/* Waiting: Optic's accent dot, breathing. */
+.oa-install-wait {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--o-accent-line);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--o-accent-line) 45%, transparent);
+  animation: oa-install-wait 1.8s ease-out infinite;
+}
+@keyframes oa-install-wait {
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oa-install-wait {
+    animation: none;
+  }
+}

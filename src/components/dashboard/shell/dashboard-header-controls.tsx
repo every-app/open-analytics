@@ -13,7 +13,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@insightflare/ui/sheet";
-import { ChartColumnStackedIcon, FunnelIcon } from "lucide-react";
+import { ChartBarIcon, FunnelIcon } from "@phosphor-icons/react";
 
 import {
   ComparisonPanel,
@@ -123,7 +123,7 @@ function CompareTrigger({
       aria-label={messages.dashboardHeader.compareButton}
       onClick={onClick}
     >
-      <ChartColumnStackedIcon
+      <ChartBarIcon
         data-icon="inline-start"
         className={cn(!active && "text-muted-foreground")}
       />

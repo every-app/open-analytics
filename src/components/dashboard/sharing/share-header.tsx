@@ -18,7 +18,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@insightflare/ui/dropdown-menu";
-import { ChevronDownIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import {
+  CaretDownIcon,
+  MonitorIcon,
+  MoonIcon,
+  SunIcon,
+} from "@phosphor-icons/react";
 
 import { DashboardHeaderControls } from "@/components/dashboard/shell/dashboard-header-controls";
 import { useTheme } from "@/components/theme-provider";
@@ -148,7 +153,7 @@ export function ShareHeader({
                 className="text-muted-foreground"
               />
               <span>{messages.common.theme}</span>
-              <ChevronDownIcon
+              <CaretDownIcon
                 className="text-muted-foreground"
                 data-icon="inline-end"
               />

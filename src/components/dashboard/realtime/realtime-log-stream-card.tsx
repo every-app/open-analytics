@@ -7,11 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@insightflare/ui/card";
-import { Spinner } from "@insightflare/ui/spinner";
-import { ActivityIcon } from "lucide-react";
+import { PulseIcon } from "@phosphor-icons/react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 
 import { useDashboardQueryControls } from "@/components/dashboard/shell/dashboard-query-provider";
+import { SectionMessage } from "@/components/optic";
 import type { RealtimeEvent } from "@/lib/realtime/types";
 
 import {
@@ -159,12 +159,9 @@ export const RealtimeLogStreamCard = memo(function RealtimeLogStreamCard({
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="inline-flex items-center gap-2">
-            <ActivityIcon className="size-4" />
-            {messages.realtime.recentEvents}
-          </CardTitle>
+          <CardTitle>{messages.realtime.recentEvents}</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0">
           <AutoResizer initial duration={0.22}>
             <AutoTransition
               initial={false}
@@ -172,16 +169,29 @@ export const RealtimeLogStreamCard = memo(function RealtimeLogStreamCard({
               transitionKey={logStateKey}
             >
               {isInitialLoading ? (
-                <div className="flex min-h-56 items-center justify-center text-muted-foreground">
-                  <span className="inline-flex items-center gap-2">
-                    <Spinner className="size-3.5" />
-                    {messages.common.loading}
-                  </span>
+                <div
+                  className="oa-log"
+                  role="status"
+                  aria-label={messages.common.loading}
+                >
+                  {[192, 260, 168, 228].map((width) => (
+                    <div key={width} className="oa-log-row oa-log-ghost">
+                      <span className="o-skel size-7 shrink-0 rounded-full" />
+                      <span className="grid flex-1 gap-2">
+                        <span className="o-skel h-3.5" style={{ width }} />
+                        <span className="o-skel h-3 w-64 max-w-full" />
+                      </span>
+                    </div>
+                  ))}
                 </div>
               ) : visibleEvents.length === 0 ? (
-                <div className="flex min-h-56 items-center justify-center text-muted-foreground">
-                  {messages.common.noData}
-                </div>
+                <SectionMessage
+                  compact
+                  icon={PulseIcon}
+                  title={messages.realtime.noEventsTitle}
+                >
+                  {messages.realtime.noEventsBody}
+                </SectionMessage>
               ) : (
                 <LogStreamScrollbar
                   className="max-h-[30rem]"
@@ -189,8 +199,8 @@ export const RealtimeLogStreamCard = memo(function RealtimeLogStreamCard({
                   syncKey={`${visibleEvents.length}:${events.length}`}
                   onReachEnd={hasMoreEvents ? loadMoreEvents : null}
                 >
-                  <div className="p-1">
-                    <ul className="m-0 list-none space-y-2 p-0">
+                  <div>
+                    <ul className="oa-log">
                       <AnimatePresence initial={false} mode="popLayout">
                         {visibleEvents.map((event) => (
                           <RealtimeLogStreamItem

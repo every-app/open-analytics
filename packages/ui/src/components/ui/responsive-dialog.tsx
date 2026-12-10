@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { InfoIcon, XIcon } from "lucide-react";
 
 import { useIsMobile } from "../../hooks/use-mobile";
 import { cn } from "../../lib/utils";
@@ -157,7 +156,7 @@ export function ResponsiveDialogHeader({
   if (isMobile) {
     return (
       <DrawerHeader
-        className={cn("shrink-0 p-4 text-center md:text-center", className)}
+        className={cn("shrink-0 p-4 text-left md:text-left", className)}
         {...props}
       />
     );
@@ -169,8 +168,6 @@ export function ResponsiveDialogHeader({
 export function ResponsiveDialogTitle({
   children,
   className,
-  icon: Icon = InfoIcon,
-  iconClassName,
   ...props
 }: React.ComponentProps<typeof DialogTitle>) {
   const isMobile = React.useContext(ResponsiveDialogContext);
@@ -178,27 +175,16 @@ export function ResponsiveDialogTitle({
   if (isMobile) {
     return (
       <DrawerTitle
-        className={cn(
-          "flex w-full items-center justify-center gap-2 text-center",
-          className,
-        )}
+        className={cn("w-full min-w-0 text-left", className)}
         {...props}
       >
-        {Icon ? (
-          <Icon className={cn("size-4 shrink-0", iconClassName)} />
-        ) : null}
-        <span className="min-w-0">{children}</span>
+        {children}
       </DrawerTitle>
     );
   }
 
   return (
-    <DialogTitle
-      className={className}
-      icon={Icon}
-      iconClassName={iconClassName}
-      {...props}
-    >
+    <DialogTitle className={className} {...props}>
       {children}
     </DialogTitle>
   );
@@ -227,10 +213,7 @@ export function ResponsiveDialogFooter({
         {children}
         {showCloseButton ? (
           <DrawerClose asChild>
-            <Button variant="outline">
-              <XIcon data-icon="inline-start" />
-              <span>Close</span>
-            </Button>
+            <Button variant="outline">Close</Button>
           </DrawerClose>
         ) : null}
       </DrawerFooter>

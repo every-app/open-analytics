@@ -1,26 +1,17 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { SiteTrafficStackChart } from "@insightflare/product-ui/charts";
 import { TrafficPairBarChart } from "@insightflare/product-ui/charts";
-import { Badge } from "@insightflare/ui/badge";
-import { Button } from "@insightflare/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@insightflare/ui/card";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   ArrowUpRightIcon,
-  ChartColumnIcon,
-  ChevronRightIcon,
-  SettingsIcon,
-} from "lucide-react";
+  CaretRightIcon,
+  GearSixIcon,
+  HourglassMediumIcon,
+} from "@phosphor-icons/react";
 
 import { SiteBrandIcon } from "@/components/dashboard/common/site-brand-icon";
 import { useSiteTracking } from "@/components/dashboard/site-pages/common/use-site-tracking";
+import { ChangeRateInline } from "@/components/dashboard/site-pages/overview/overview-model";
+import { btnClass, Panel, PanelHead, SectionMessage } from "@/components/optic";
 import {
   durationFormat,
   numberFormat,
@@ -29,13 +20,10 @@ import {
 import { buildSitePath } from "@/lib/dashboard/paths";
 import { sharePath } from "@/lib/dashboard/share-path";
 import Link from "@/lib/router";
+import { cn } from "@/lib/utils";
 
 import { useTeamManagementContext } from "./context";
-import {
-  changeRateClass,
-  formatChangeRate,
-  SITE_CARD_MAX_TREND_POINTS,
-} from "./model";
+import { SITE_CARD_MAX_TREND_POINTS } from "./model";
 
 function DeferredSiteChart({ children }: { children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,24 +59,59 @@ function DeferredSiteChart({ children }: { children: ReactNode }) {
 /** A site's numbers, or that it's still waiting for its first page view. */
 function SiteCardBody({
   siteId,
-  waitingLabel,
+  siteSlug,
   children,
 }: {
   siteId: string;
-  waitingLabel: string;
+  siteSlug: string;
   children: ReactNode;
 }) {
+  const { messages } = useTeamManagementContext();
   if (useSiteTracking(siteId).data?.hasData === false) {
     return (
-      <CardContent>
-        <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <span className="size-2 animate-pulse rounded-full bg-primary" />
-          {waitingLabel}
-        </p>
-      </CardContent>
+      <SectionMessage
+        compact
+        icon={HourglassMediumIcon}
+        title={messages.getStarted.waitingTitle}
+        actions={
+          // Above the card's link, so it is its own target.
+          <Link
+            href={buildSitePath(siteSlug)}
+            className={cn(btnClass("secondary", "sm"), "relative")}
+          >
+            {messages.getStarted.steps.tracking}
+          </Link>
+        }
+      />
     );
   }
-  return <CardContent className="space-y-4">{children}</CardContent>;
+  return <div className="oa-site-body">{children}</div>;
+}
+
+/**
+ * One of a site card's numbers: its name, the value and the change. Views and
+ * Visitors carry their bar's swatch, so the stats are the chart's key.
+ */
+function SiteStat({
+  label,
+  swatch,
+  children,
+}: {
+  label: string;
+  swatch?: "views" | "visitors";
+  children: ReactNode;
+}) {
+  return (
+    <div className="oa-site-stat">
+      <span className="oa-site-stat-k">
+        {swatch ? (
+          <span aria-hidden className={`oa-key oa-key-${swatch}`} />
+        ) : null}
+        {label}
+      </span>
+      <span className="oa-site-stat-v">{children}</span>
+    </div>
+  );
 }
 
 export function TeamManagementSitesPanel() {
@@ -105,135 +128,91 @@ export function TeamManagementSitesPanel() {
   } = useTeamManagementContext();
   const copy = messages.teamManagement.sites;
 
-  function ChangeRateInline({
-    value,
-    lowerIsBetter = false,
-  }: {
-    value: number | null;
-    lowerIsBetter?: boolean;
-  }) {
-    if (value === null) return null;
-    const Icon = value >= 0 ? ArrowUpIcon : ArrowDownIcon;
-    return (
-      <span
-        className={`inline-flex items-end gap-0.5 text-xs leading-none tabular-nums ${changeRateClass(value, lowerIsBetter)}`}
-      >
-        <Icon className="size-3.5" />
-        {formatChangeRate(value)}
-      </span>
-    );
-  }
-
   // An all-zero total says nothing; each site's card says what it waits for.
   const hasViews = siteDashboardCards.some((card) => card.overview.views > 0);
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {hasViews ? (
-        <Card className="overflow-visible">
-          <CardHeader>
-            <CardTitle className="inline-flex items-center gap-2">
-              <ChartColumnIcon className="size-4" />
-              {copy.aggregateTitle}
-            </CardTitle>
-          </CardHeader>
-
-          <CardContent className="space-y-3">
-            <div>
-              <SiteTrafficStackChart
-                data={aggregateChartRenderData}
-                sites={aggregateChartSites}
-                from={dashboardWindow.from}
-                to={dashboardWindow.to}
-                locale={locale}
-                timeZone={dashboardWindow.timeZone}
-                interval={dashboardWindow.interval}
-                viewsLabel={messages.common.views}
-                visitorsLabel={messages.common.visitors}
-                messages={messages}
-                axisDateFormat="regular"
-                loading={dashboardQuery.isFetching}
-                className="h-[180px]"
-              />
-            </div>
-          </CardContent>
-        </Card>
+        <Panel labelledBy="all-sites-traffic" className="overflow-visible">
+          <PanelHead id="all-sites-traffic" title={copy.aggregateTitle} />
+          <div className="oa-panel-chart">
+            <SiteTrafficStackChart
+              data={aggregateChartRenderData}
+              sites={aggregateChartSites}
+              from={dashboardWindow.from}
+              to={dashboardWindow.to}
+              locale={locale}
+              timeZone={dashboardWindow.timeZone}
+              interval={dashboardWindow.interval}
+              viewsLabel={messages.common.views}
+              visitorsLabel={messages.common.visitors}
+              messages={messages}
+              axisDateFormat="regular"
+              loading={dashboardQuery.isFetching}
+              className="h-[180px]"
+            />
+          </div>
+        </Panel>
       ) : null}
 
       {siteDashboardCards.length > 0 ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {siteDashboardCards.map(
             ({ site, overview, pagesPerSession, changeRates, trend }) => (
               // The site's name links the whole card; the public link and
               // site settings sit above it.
-              <Card
-                key={site.id}
-                className="relative h-full transition-colors hover:border-foreground/20"
-              >
-                <CardHeader className="space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <CardTitle className="flex items-center gap-2 text-base">
-                        <SiteBrandIcon
-                          siteId={site.id}
-                          siteName={site.name}
-                          domain={site.domain}
-                          iconSrc={site.iconPath}
-                          size="md"
-                        />
-                        <Link
-                          href={buildSitePath(site.slug)}
-                          aria-label={`${copy.openAnalytics}: ${site.name}`}
-                          className="truncate outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
-                        >
-                          {site.name}
-                        </Link>
-                        {site.publicEnabled && site.publicSlug ? (
-                          <Badge asChild variant="soft" className="relative">
-                            <a
-                              href={sharePath(site.publicSlug)}
-                              target="_blank"
-                              rel="noreferrer"
-                              title={copy.openPublic}
-                            >
-                              {copy.public}
-                              <ArrowUpRightIcon data-icon="inline-end" />
-                            </a>
-                          </Badge>
-                        ) : null}
-                      </CardTitle>
-                      {site.name !== site.domain ? (
-                        <CardDescription className="truncate">
-                          {site.domain}
-                        </CardDescription>
-                      ) : null}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1 text-muted-foreground">
-                      {canManageSites ? (
-                        <Button
-                          asChild
-                          variant="ghost"
-                          size="icon-sm"
-                          className="relative"
-                        >
-                          <Link
-                            href={buildSitePath(site.slug, "settings")}
-                            aria-label={`${messages.appNav.siteSettings}: ${site.name}`}
-                            title={messages.appNav.siteSettings}
-                          >
-                            <SettingsIcon />
-                          </Link>
-                        </Button>
-                      ) : null}
-                      <ChevronRightIcon className="size-4" aria-hidden />
-                    </div>
+              <Panel as="article" key={site.id} className="oa-site">
+                <header className="oa-site-head">
+                  <SiteBrandIcon
+                    siteId={site.id}
+                    siteName={site.name}
+                    domain={site.domain}
+                    iconSrc={site.iconPath}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="o-panel-title truncate">
+                      <Link
+                        href={buildSitePath(site.slug)}
+                        aria-label={`${copy.openAnalytics}: ${site.name}`}
+                        className="oa-site-link"
+                      >
+                        {site.name}
+                      </Link>
+                    </h2>
+                    {site.name !== site.domain ? (
+                      <p className="oa-site-domain">{site.domain}</p>
+                    ) : null}
                   </div>
-                </CardHeader>
+                  <div className="oa-site-actions">
+                    {site.publicEnabled && site.publicSlug ? (
+                      <a
+                        href={sharePath(site.publicSlug)}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={copy.openPublic}
+                        className={btnClass("quiet", "sm")}
+                      >
+                        {copy.public}
+                        <ArrowUpRightIcon aria-hidden />
+                      </a>
+                    ) : null}
+                    {canManageSites ? (
+                      <Link
+                        href={buildSitePath(site.slug, "settings")}
+                        aria-label={`${messages.appNav.siteSettings}: ${site.name}`}
+                        title={messages.appNav.siteSettings}
+                        className={cn(btnClass("quiet", "sm"), "o-icon-btn")}
+                      >
+                        <GearSixIcon aria-hidden />
+                      </Link>
+                    ) : null}
+                    <CaretRightIcon aria-hidden className="oa-site-go" />
+                  </div>
+                </header>
 
-                <SiteCardBody
-                  siteId={site.id}
-                  waitingLabel={messages.getStarted.waitingTitle}
-                >
+                <SiteCardBody siteId={site.id} siteSlug={site.slug}>
                   {/* Above the card's link, so the chart's tooltips work. */}
                   <DeferredSiteChart>
                     <TrafficPairBarChart
@@ -250,67 +229,40 @@ export function TeamManagementSitesPanel() {
                     />
                   </DeferredSiteChart>
 
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-4 text-xs sm:grid-cols-3">
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {messages.common.views}
-                      </p>
-                      <p className="inline-flex items-end gap-1.5 text-base leading-none tabular-nums">
-                        {numberFormat(locale, overview.views)}
-                        <ChangeRateInline value={changeRates.views} />
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {messages.common.visitors}
-                      </p>
-                      <p className="inline-flex items-end gap-1.5 text-base leading-none tabular-nums">
-                        {numberFormat(locale, overview.visitors)}
-                        <ChangeRateInline value={changeRates.visitors} />
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {messages.common.sessions}
-                      </p>
-                      <p className="inline-flex items-end gap-1.5 text-base leading-none tabular-nums">
-                        {numberFormat(locale, overview.sessions)}
-                        <ChangeRateInline value={changeRates.sessions} />
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {messages.common.bounceRate}
-                      </p>
-                      <p className="inline-flex items-end gap-1.5 text-base leading-none tabular-nums">
-                        {percentFormat(locale, overview.bounceRate)}
-                        <ChangeRateInline
-                          value={changeRates.bounceRate}
-                          lowerIsBetter
-                        />
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {messages.teamManagement.sites.pagesPerSession}
-                      </p>
-                      <p className="inline-flex items-end gap-1.5 text-base leading-none tabular-nums">
-                        {pagesPerSessionFormatter.format(pagesPerSession)}
-                        <ChangeRateInline value={changeRates.pagesPerSession} />
-                      </p>
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-muted-foreground">
-                        {messages.common.avgDuration}
-                      </p>
-                      <p className="inline-flex items-end gap-1.5 text-base leading-none tabular-nums">
-                        {durationFormat(locale, overview.avgDurationMs)}
-                        <ChangeRateInline value={changeRates.avgDurationMs} />
-                      </p>
-                    </div>
+                  <div className="oa-site-stats">
+                    <SiteStat label={messages.common.views} swatch="views">
+                      {numberFormat(locale, overview.views)}
+                      <ChangeRateInline value={changeRates.views} />
+                    </SiteStat>
+                    <SiteStat
+                      label={messages.common.visitors}
+                      swatch="visitors"
+                    >
+                      {numberFormat(locale, overview.visitors)}
+                      <ChangeRateInline value={changeRates.visitors} />
+                    </SiteStat>
+                    <SiteStat label={messages.common.sessions}>
+                      {numberFormat(locale, overview.sessions)}
+                      <ChangeRateInline value={changeRates.sessions} />
+                    </SiteStat>
+                    <SiteStat label={messages.common.bounceRate}>
+                      {percentFormat(locale, overview.bounceRate)}
+                      <ChangeRateInline
+                        value={changeRates.bounceRate}
+                        lowerIsBetter
+                      />
+                    </SiteStat>
+                    <SiteStat label={copy.pagesPerSession}>
+                      {pagesPerSessionFormatter.format(pagesPerSession)}
+                      <ChangeRateInline value={changeRates.pagesPerSession} />
+                    </SiteStat>
+                    <SiteStat label={messages.common.avgDuration}>
+                      {durationFormat(locale, overview.avgDurationMs)}
+                      <ChangeRateInline value={changeRates.avgDurationMs} />
+                    </SiteStat>
                   </div>
                 </SiteCardBody>
-              </Card>
+              </Panel>
             ),
           )}
         </div>

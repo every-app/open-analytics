@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@insightflare/ui/select";
-import { ExternalLinkIcon } from "lucide-react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { CodeBlock } from "@/components/common/code-block";
@@ -202,7 +202,7 @@ export function AccountSettingsClient({
                     className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
                   >
                     {copy.aiClientsDocs}
-                    <ExternalLinkIcon className="size-3.5" />
+                    <ArrowSquareOutIcon className="size-3.5" />
                   </a>
                 </>
               }

@@ -1,4 +1,4 @@
-export type { ChartAxisDateFormat } from "./chart-time";
+export type { ChartAxisDateFormat, ChartDateFormatter } from "./chart-time";
 export type {
   EventTrendBarChartProps,
   EventTrendChartDataPoint,

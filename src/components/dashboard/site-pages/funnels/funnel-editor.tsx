@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@insightflare/ui/select";
 import { Spinner } from "@insightflare/ui/spinner";
-import { PlusIcon, SaveIcon, XIcon } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { Reorder } from "motion/react";
 
 import type { TimeWindow } from "@/lib/dashboard/query-state";
@@ -196,7 +196,7 @@ export function FunnelEditor({
             className="flex min-h-0 flex-1 flex-col gap-4"
           >
             <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle icon={SaveIcon}>
+              <ResponsiveDialogTitle>
                 {funnel ? labels.editTitle : labels.createTitle}
               </ResponsiveDialogTitle>
             </ResponsiveDialogHeader>
@@ -322,7 +322,8 @@ export function FunnelEditor({
                         setSteps((current) => [...current, step]);
                       }}
                     >
-                      <PlusIcon data-icon="inline-start" /> {labels.addStep}
+                      <PlusIcon aria-hidden data-icon="inline-start" />
+                      {labels.addStep}
                     </Button>
                   </div>
                   <AutoResizer initial={false} duration={0.2}>
@@ -363,12 +364,12 @@ export function FunnelEditor({
             </ResponsiveDialogBody>
             <ResponsiveDialogFooter>
               <ResponsiveDialogClose asChild>
-                <Button type="button" variant="outline" disabled={submitting}>
-                  <XIcon data-icon="inline-start" /> {labels.cancel}
+                <Button type="button" variant="ghost" disabled={submitting}>
+                  {labels.cancel}
                 </Button>
               </ResponsiveDialogClose>
               <Button type="submit" disabled={!valid || submitting}>
-                {submitting ? <Spinner /> : <SaveIcon />}
+                {submitting ? <Spinner /> : null}
                 {funnel ? labels.saveEdit : labels.save}
               </Button>
             </ResponsiveDialogFooter>

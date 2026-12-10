@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -29,6 +30,8 @@ const STACK_LIFT_PX = 28;
 const MAX_STACK_LIFT_DEPTH = 3;
 const POINTER_DRAG_THRESHOLD_PX = 6;
 const POINTER_GESTURE_RESET_MS = 500;
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
 let nextDetailDrawerInstanceId = 0;
 let detailDrawerBodyLockCount = 0;
 let detailDrawerPreviousBodyOverflow: string | null = null;
@@ -202,7 +205,9 @@ export function DetailDrawer({
     return () => window.cancelAnimationFrame(animationFrame);
   }, [drawerKey, mounted, open, rendered, resetScrollPosition]);
 
-  useEffect(() => {
+  // Measured before paint: a first frame at full width that then moved beside
+  // the sidebar was a layout shift.
+  useIsomorphicLayoutEffect(() => {
     if (!rendered || !mounted) return;
 
     let animationFrame: number | null = null;
@@ -256,7 +261,7 @@ export function DetailDrawer({
     };
 
     window.addEventListener("resize", scheduleUpdate);
-    scheduleUpdate();
+    updateBounds();
 
     return () => {
       observer?.disconnect();
@@ -489,6 +494,7 @@ export function DetailDrawer({
                         setIsReady(true);
                       }}
                       onClick={(event) => event.stopPropagation()}
+                      data-slot="detail-drawer-content"
                       role="dialog"
                       aria-modal="true"
                       aria-label={ariaLabel}

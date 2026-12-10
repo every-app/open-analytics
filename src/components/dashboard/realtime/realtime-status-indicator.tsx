@@ -15,8 +15,11 @@ export function realtimeStatusText(
 
 export function RealtimeStatusDot({
   status,
+  idle = false,
 }: {
   status: RealtimeConnectionState;
+  /** Connected with nobody online: a still grey dot, as only live gets the colour. */
+  idle?: boolean;
 }) {
   return (
     <AutoTransition
@@ -25,7 +28,14 @@ export function RealtimeStatusDot({
       initial={false}
       className="relative inline-flex size-4 items-center justify-center"
     >
-      {status === "connected" ? (
+      {status === "connected" && idle ? (
+        <span
+          key="idle"
+          className="relative inline-flex size-4 items-center justify-center"
+        >
+          <span className="inline-flex size-2 rounded-full bg-muted-foreground/60" />
+        </span>
+      ) : status === "connected" ? (
         <span
           key="connected"
           className="relative inline-flex size-4 items-center justify-center"

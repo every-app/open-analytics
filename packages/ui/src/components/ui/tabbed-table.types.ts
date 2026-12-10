@@ -35,6 +35,8 @@ export interface TabbedDataTableColumn<
   className?: string;
   headerClassName?: string;
   widthClassName?: string;
+  /** Hidden under 640px, where the figures can't all fit beside the name. */
+  hideOnPhone?: boolean;
 }
 
 export interface TabbedDataTableRowContext<

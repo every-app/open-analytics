@@ -1,6 +1,10 @@
 import { Button } from "@insightflare/ui/button";
 import { Input } from "@insightflare/ui/input";
-import { GripVerticalIcon, ListFilterIcon, Trash2Icon } from "lucide-react";
+import {
+  DotsSixVerticalIcon,
+  FunnelSimpleIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { Reorder, useDragControls } from "motion/react";
 
 import type { FunnelStep } from "@/lib/dashboard-api/client/edge";
@@ -60,7 +64,7 @@ export function FunnelStepRow({
         onPointerDown={(event) => controls.start(event)}
         className="cursor-grab touch-none active:cursor-grabbing"
       >
-        <GripVerticalIcon />
+        <DotsSixVerticalIcon aria-hidden weight="bold" />
       </Button>
       <span className="sr-only">
         {labels.step} {index + 1}
@@ -80,7 +84,7 @@ export function FunnelStepRow({
         onClick={onFilter}
         className="w-28 shrink-0 justify-center"
       >
-        <ListFilterIcon data-icon="inline-start" />
+        <FunnelSimpleIcon aria-hidden data-icon="inline-start" />
         <span>
           {labels.filter}
           {count > 0 ? ` (${count})` : ""}
@@ -94,7 +98,7 @@ export function FunnelStepRow({
         disabled={total <= 2}
         onClick={onDelete}
       >
-        <Trash2Icon />
+        <TrashIcon aria-hidden />
       </Button>
     </Reorder.Item>
   );

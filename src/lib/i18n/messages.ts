@@ -231,13 +231,12 @@ export interface AppMessages {
     savedFilterManageDescription: string;
     editSavedFilter: string;
     deleteSavedFilter: string;
-    deleteSavedFilterTitle: string;
+    deleteSavedFilterNamed: string;
     deleteSavedFilterDescription: string;
     savedFilterCancel: string;
     savedFilterSave: string;
     savedFilterSaving: string;
     savedFilterDelete: string;
-    savedFilterDeleting: string;
     savedFilterOperationFailed: string;
     apply: string;
     allConditions: string;
@@ -249,12 +248,15 @@ export interface AppMessages {
     logTitleSeparator: string;
     activeNow: string;
     liveCount: string;
-    liveMetrics: string;
+    visitorsLast30m: string;
+    viewsLast30m: string;
     connected: string;
     connecting: string;
     reconnecting: string;
     failed: string;
     recentEvents: string;
+    noEventsTitle: string;
+    noEventsBody: string;
     enterPage: string;
     leavePage: string;
     viewPage: string;
@@ -406,6 +408,7 @@ export interface AppMessages {
   };
   install: {
     title: string;
+    platform: string;
     platforms: {
       html: string;
       wordpress: string;
@@ -514,6 +517,7 @@ export interface AppMessages {
     dropped: string;
     open: string;
     moreActions: string;
+    close: string;
     createTitle: string;
     nameLabel: string;
     namePlaceholder: string;
@@ -545,7 +549,7 @@ export interface AppMessages {
     creating: string;
     cancel: string;
     delete: string;
-    deleteTitle: string;
+    deleteNamed: string;
     deleteDescription: string;
     deleteConfirm: string;
     deleting: string;
@@ -576,6 +580,7 @@ export interface AppMessages {
     title: string;
     open: string;
     moreActions: string;
+    close: string;
     createTitle: string;
     nameLabel: string;
     namePlaceholder: string;
@@ -603,7 +608,7 @@ export interface AppMessages {
     editTitle: string;
     creating: string;
     delete: string;
-    deleteTitle: string;
+    deleteNamed: string;
     deleteDescription: string;
     deleteConfirm: string;
     detailLoadError: string;
@@ -617,7 +622,8 @@ export interface AppMessages {
     visitors: string;
     total: string;
     converted: string;
-    conversion: string;
+    visitorConversion: string;
+    sessionConversion: string;
     revenue: string;
     averageRevenue: string;
     timeseries: string;
@@ -630,6 +636,7 @@ export interface AppMessages {
     newFunnel: string;
     newFunnelDescription: string;
     empty: string;
+    emptyBody: string;
     emptyMemberHint: string;
   };
   visitors: Record<string, never>;
@@ -757,8 +764,9 @@ export interface AppMessages {
     scriptUnavailable: string;
     deleteTitle: string;
     deleteSubtitle: string;
+    deleteNamed: string;
+    deleteNamedLabel: string;
     delete: string;
-    deleting: string;
     deleteConfirm: string;
     toasts: {
       saved: string;
@@ -804,6 +812,7 @@ export interface AppMessages {
   };
   notificationCenter: {
     title: string;
+    emptyTitle: string;
     empty: string;
     loading: string;
     markRead: string;
@@ -958,12 +967,12 @@ export interface AppMessages {
       createRuleFailed: string;
       updateRuleFailed: string;
       deleteConfirm: string;
+      deleteRule: string;
       ruleDeleted: string;
       deleteRuleFailed: string;
       actions: string;
+      moreActions: string;
       edit: string;
-      enable: string;
-      disable: string;
       delete: string;
       saveRule: string;
       scheduleWeekly: string;
@@ -980,7 +989,6 @@ export interface AppMessages {
       };
       status: {
         enabled: string;
-        disabled: string;
       };
       ruleTypes: {
         report: string;
@@ -1100,6 +1108,7 @@ export interface AppMessages {
       sharing: string;
     };
     noSitesTitle: string;
+    noSitesDescription: string;
     memberNoSitesTitle: string;
     memberNoSitesDescription: string;
     addSite: string;
@@ -1420,14 +1429,13 @@ const enMessages = {
       "Update this filter's details or start editing its conditions.",
     editSavedFilter: "Edit this filter",
     deleteSavedFilter: "Delete this filter",
-    deleteSavedFilterTitle: "Delete this filter?",
+    deleteSavedFilterNamed: "Delete the filter “{name}”?",
     deleteSavedFilterDescription:
       "This can't be undone, and others in your organization will lose access to it.",
     savedFilterCancel: "Cancel",
     savedFilterSave: "Save",
     savedFilterSaving: "Saving...",
     savedFilterDelete: "Delete",
-    savedFilterDeleting: "Deleting...",
     savedFilterOperationFailed: "Something went wrong. Try again.",
     apply: "Apply filters",
     allConditions: "All conditions",
@@ -1436,16 +1444,18 @@ const enMessages = {
   },
   realtime: {
     title: "Real-time",
-    logTitleSeparator: ":",
+    logTitleSeparator: ": ",
     activeNow: "Active now",
     liveCount: "{count} online now",
-    liveMetrics:
-      "Active now / Visitors in the last 30 minutes / Views in the last 30 minutes",
+    visitorsLast30m: "Visitors in the last 30 minutes",
+    viewsLast30m: "Views in the last 30 minutes",
     connected: "Connected",
     connecting: "Connecting",
     reconnecting: "Reconnecting",
     failed: "Failed",
     recentEvents: "Recent live events",
+    noEventsTitle: "No visits in the last 30 minutes",
+    noEventsBody: "Page views show here as they arrive.",
     enterPage: "Enter page",
     leavePage: "Exit page",
     viewPage: "View page",
@@ -1599,6 +1609,7 @@ const enMessages = {
   },
   install: {
     title: "Add the script to your site",
+    platform: "Platform",
     platforms: {
       html: "HTML",
       wordpress: "WordPress",
@@ -1712,6 +1723,7 @@ const enMessages = {
     dropped: "Dropped off",
     open: "Open funnel",
     moreActions: "More actions",
+    close: "Close",
     createTitle: "Create funnel",
     nameLabel: "Name",
     namePlaceholder: "Signup activation",
@@ -1743,7 +1755,7 @@ const enMessages = {
     creating: "Creating...",
     cancel: "Cancel",
     delete: "Delete",
-    deleteTitle: "Delete funnel",
+    deleteNamed: "Delete the funnel “{name}”?",
     deleteDescription:
       "This removes the saved funnel definition. Historical analytics data is not deleted.",
     deleteConfirm: "Delete funnel",
@@ -1775,6 +1787,7 @@ const enMessages = {
     title: "Goals",
     open: "Open goal",
     moreActions: "More actions",
+    close: "Close",
     createTitle: "Create goal",
     nameLabel: "Name",
     namePlaceholder: "Purchase completed",
@@ -1806,7 +1819,7 @@ const enMessages = {
     editTitle: "Edit goal",
     creating: "Creating...",
     delete: "Delete",
-    deleteTitle: "Delete goal",
+    deleteNamed: "Delete the goal “{name}”?",
     deleteDescription:
       "This removes the saved goal definition. Historical analytics data is not deleted.",
     deleteConfirm: "Delete goal",
@@ -1821,7 +1834,8 @@ const enMessages = {
     visitors: "Visitors",
     total: "Total",
     converted: "Converted",
-    conversion: "Conversion rate",
+    visitorConversion: "Visitor conversion rate",
+    sessionConversion: "Session conversion rate",
     revenue: "Revenue",
     averageRevenue: "Average revenue",
     timeseries: "Conversion rate",
@@ -1834,6 +1848,8 @@ const enMessages = {
     newFunnel: "Funnel",
     newFunnelDescription: "Several steps in order",
     empty: "No goals or funnels yet",
+    emptyBody:
+      "A goal counts one step, such as a signup. A funnel counts several steps in order.",
     emptyMemberHint: "An admin can create one.",
   },
   visitors: {},
@@ -1966,8 +1982,9 @@ const enMessages = {
     scriptUnavailable: "Script is currently unavailable.",
     deleteTitle: "Delete site",
     deleteSubtitle: "Deletes the site and all of its analytics data.",
+    deleteNamed: "Delete “{name}”?",
+    deleteNamedLabel: "Delete {name}",
     delete: "Delete site",
-    deleting: "Deleting...",
     deleteConfirm:
       "Deletes the site and all of its analytics data. This can't be undone.",
     toasts: {
@@ -2016,6 +2033,7 @@ const enMessages = {
   },
   notificationCenter: {
     title: "Notifications",
+    emptyTitle: "No notifications yet",
     empty: "Reports and alerts from notification rules arrive here.",
     loading: "Loading notifications",
     markRead: "Mark as read",
@@ -2173,13 +2191,13 @@ const enMessages = {
       ruleUpdated: "Rule updated.",
       createRuleFailed: "Couldn't create the rule.",
       updateRuleFailed: "Couldn't update the rule.",
-      deleteConfirm: 'Delete "{name}"?',
+      deleteConfirm: "Delete “{name}”?",
+      deleteRule: "Delete rule",
       ruleDeleted: "Rule deleted.",
       deleteRuleFailed: "Couldn't delete the rule.",
       actions: "Actions",
+      moreActions: "More actions",
       edit: "Edit",
-      enable: "Enable",
-      disable: "Disable",
       delete: "Delete",
       saveRule: "Save rule",
       scheduleWeekly: "Weekly {day} {time}",
@@ -2196,7 +2214,6 @@ const enMessages = {
       },
       status: {
         enabled: "Enabled",
-        disabled: "Disabled",
       },
       ruleTypes: {
         report: "Report",
@@ -2320,6 +2337,8 @@ const enMessages = {
       sharing: "Share a public dashboard",
     },
     noSitesTitle: "Add your first site",
+    noSitesDescription:
+      "Then add its script to your pages to start counting visits.",
     memberNoSitesTitle: "No sites yet",
     memberNoSitesDescription: "Ask an admin to add one.",
     addSite: "Add site",

@@ -1,11 +1,10 @@
 import { useCallback } from "react";
 import {
-  ActivityIcon,
-  LayoutDashboardIcon,
-  type LucideIcon,
-  SettingsIcon,
+  type Icon,
+  PulseIcon,
+  SquaresFourIcon,
   TargetIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { useLiveSearchParams } from "@/lib/dashboard/client/history";
 import { serializeDashboardSearchParams } from "@/lib/dashboard/filter-state";
@@ -23,41 +22,34 @@ export interface SidebarSite {
 export type SiteNavKey = "overview" | "realtime" | "funnels" | "settings";
 
 /**
- * The sidebar's site pages, in order. Site settings comes last. The live
- * count in the header opens Real-time too.
+ * The sidebar's site pages, in order. Site settings opens from the site
+ * switcher's menu, as a project's settings do in OpenSEO; the live count on
+ * the Overview opens Real-time too.
  */
 export const SITE_NAV_ITEMS = [
   "overview",
   "realtime",
   "funnels",
-  "settings",
 ] as const satisfies readonly SiteNavKey[];
 
 export type SiteNavItem = (typeof SITE_NAV_ITEMS)[number];
 
-const SITE_NAV_ITEM_ICONS: Record<SiteNavItem, LucideIcon> = {
-  overview: LayoutDashboardIcon,
-  realtime: ActivityIcon,
+const SITE_NAV_ITEM_ICONS: Record<SiteNavItem, Icon> = {
+  overview: SquaresFourIcon,
+  realtime: PulseIcon,
   funnels: TargetIcon,
-  settings: SettingsIcon,
 };
 
-export function siteNavItemIcon(item: SiteNavItem): LucideIcon {
+export function siteNavItemIcon(item: SiteNavItem): Icon {
   return SITE_NAV_ITEM_ICONS[item];
-}
-
-/** The entries a viewer sees: everyone's, plus Site settings for managers. */
-export function siteNavItemsFor(canManage: boolean): readonly SiteNavItem[] {
-  return canManage
-    ? SITE_NAV_ITEMS
-    : SITE_NAV_ITEMS.filter((item) => item !== "settings");
 }
 
 export function siteNavLabel(key: SiteNavKey, messages: AppMessages): string {
   return messages.navigation[key];
 }
 
-const SITE_NAV_KEYS = new Set<string>(SITE_NAV_ITEMS);
+// Every site page, including settings (reached from the switcher's menu).
+const SITE_NAV_KEYS = new Set<string>([...SITE_NAV_ITEMS, "settings"]);
 
 export function isSiteNavKey(value: string): value is SiteNavKey {
   return SITE_NAV_KEYS.has(value);

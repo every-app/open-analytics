@@ -25,6 +25,7 @@ import { intlLocale, numberFormat } from "./chart-format";
 import { formatI18nTemplate } from "./chart-format";
 import {
   type ChartAxisDateFormat,
+  type ChartDateFormatter,
   createChartAxisDateFormatter,
   createChartTooltipDateFormatter,
 } from "./chart-time";
@@ -68,6 +69,21 @@ interface SiteTrafficSeriesItem {
   visitorsColor: string;
   viewsColor: string;
 }
+/** Four or five round steps from 0 to just above `max` (1, 2, 2.5 or 5 × 10ⁿ). */
+function niceAxis(max: number): { top: number; ticks: number[] } {
+  if (!(max > 0)) return { top: 4, ticks: [0, 1, 2, 3, 4] };
+  const rough = max / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step =
+    [1, 2, 2.5, 5, 10].map((m) => m * power).find((m) => m >= rough) ??
+    10 * power;
+  const whole = Math.max(1, Math.round(step));
+  const top = Math.ceil(max / whole) * whole;
+  const ticks: number[] = [];
+  for (let value = 0; value <= top; value += whole) ticks.push(value);
+  return { top, ticks };
+}
+
 type SiteTrafficChartRow = Record<string, number> & {
   timestampMs: number;
 };
@@ -134,186 +150,24 @@ function createChartData(
     return row;
   });
 }
-interface RGB {
-  r: number;
-  g: number;
-  b: number;
-}
-interface OKLCh {
-  l: number;
-  c: number;
-  h: number;
-}
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-function isHexColor(color: string): boolean {
-  return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(color);
-}
-function isOKLChColor(color: string): boolean {
-  return /^oklch\s*\(\s*[\d.]+%?\s+[\d.]+%?\s+[\d.]+\s*\)$/i.test(color.trim());
-}
-function expandHex(hex: string): string {
-  if (hex.length === 4) {
-    return `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
-  }
-  return hex;
-}
-function hexToRgb(hex: string): RGB {
-  const normalized = expandHex(hex);
-  return {
-    r: parseInt(normalized.slice(1, 3), 16),
-    g: parseInt(normalized.slice(3, 5), 16),
-    b: parseInt(normalized.slice(5, 7), 16),
-  };
-}
-function rgbToHex(rgb: RGB): string {
-  const toHex = (n: number) => {
-    const hex = Math.round(clamp(n, 0, 255)).toString(16);
-    return hex.length === 1 ? `0${hex}` : hex;
-  };
-  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
-}
-function parseOKLCh(color: string): OKLCh {
-  const match = color
-    .trim()
-    .match(/oklch\s*\(\s*([\d.]+)%?\s+([\d.]+)%?\s+([\d.]+)\s*\)/i);
-  if (!match || !match[1] || !match[2] || !match[3]) {
-    throw new Error(`Invalid OKLCh color: ${color}`);
-  }
-
-  const lRaw = parseFloat(match[1]);
-  const cRaw = parseFloat(match[2]);
-  const hRaw = parseFloat(match[3]);
-
-  return {
-    l: lRaw > 1 ? lRaw / 100 : lRaw,
-    c: cRaw > 1 ? cRaw / 100 : cRaw,
-    h: hRaw,
-  };
-}
-function oklchToRgb(oklch: OKLCh): RGB {
-  const hRad = (oklch.h * Math.PI) / 180;
-  const a = oklch.c * Math.cos(hRad);
-  const b = oklch.c * Math.sin(hRad);
-
-  const l_ = oklch.l + 0.3963377774 * a + 0.2158037573 * b;
-  const m_ = oklch.l - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = oklch.l - 0.0894841775 * a - 1.291485548 * b;
-
-  const l3 = l_ * l_ * l_;
-  const m3 = m_ * m_ * m_;
-  const s3 = s_ * s_ * s_;
-
-  const lr = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
-  const lg = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
-  const lb = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3;
-
-  const toSrgb = (channel: number) => {
-    const abs = Math.abs(channel);
-    if (abs <= 0.0031308) return channel * 12.92;
-    return (Math.sign(channel) || 1) * (1.055 * Math.pow(abs, 1 / 2.4) - 0.055);
-  };
-
-  return {
-    r: clamp(toSrgb(lr) * 255, 0, 255),
-    g: clamp(toSrgb(lg) * 255, 0, 255),
-    b: clamp(toSrgb(lb) * 255, 0, 255),
-  };
-}
-function rgbToOklch(rgb: RGB): OKLCh {
-  const fromSrgb = (channel: number) => {
-    const abs = Math.abs(channel);
-    if (abs <= 0.04045) return channel / 12.92;
-    return (Math.sign(channel) || 1) * Math.pow((abs + 0.055) / 1.055, 2.4);
-  };
-
-  const r = fromSrgb(rgb.r / 255);
-  const g = fromSrgb(rgb.g / 255);
-  const b = fromSrgb(rgb.b / 255);
-
-  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
-  const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
-  const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-
-  const l_ = Math.cbrt(l);
-  const m_ = Math.cbrt(m);
-  const s_ = Math.cbrt(s);
-
-  const L = 0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_;
-  const a = 1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_;
-  const B = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_;
-
-  const C = Math.sqrt(a * a + B * B);
-  let H = (Math.atan2(B, a) * 180) / Math.PI;
-  if (H < 0) H += 360;
-
-  return { l: L, c: C, h: H };
-}
-function interpolateGradient(
-  color1: string,
-  color2: string,
-  steps: number,
-): string[] {
-  if (steps < 2) return [color1];
-  const toOklch = (color: string): OKLCh => {
-    if (isHexColor(color)) return rgbToOklch(hexToRgb(color));
-    if (isOKLChColor(color)) return parseOKLCh(color);
-    throw new Error(`Unsupported color format: ${color}`);
-  };
-
-  const from = toOklch(color1);
-  const to = toOklch(color2);
-
-  let h1 = from.h;
-  let h2 = to.h;
-  if (Math.abs(h2 - h1) > 180) {
-    if (h2 > h1) h1 += 360;
-    else h2 += 360;
-  }
-
-  return Array.from({ length: steps }, (_, index) => {
-    const t = steps === 1 ? 0 : index / (steps - 1);
-    const mixed: OKLCh = {
-      l: from.l + (to.l - from.l) * t,
-      c: from.c + (to.c - from.c) * t,
-      h: (h1 + (h2 - h1) * t) % 360,
-    };
-    return rgbToHex(oklchToRgb(mixed));
-  });
-}
-function toHexColor(color: string): string {
-  if (isHexColor(color)) return expandHex(color);
-  const [hex] = interpolateGradient(color, color, 2);
-  if (!hex || !isHexColor(hex)) {
-    throw new Error(`Unsupported color format: ${color}`);
-  }
-  return expandHex(hex);
-}
-function generateComplementary(color: string): string {
-  const rgb = hexToRgb(toHexColor(color));
-  return rgbToHex({
-    r: 255 - rgb.r,
-    g: 255 - rgb.g,
-    b: 255 - rgb.b,
-  });
-}
+/**
+ * One colour per site, by its place in the list: Optic's categorical slots
+ * (validated for colour-blind readers, see analytics.css), in fixed order and
+ * never cycled. A ninth site and later share the neutral rest colour. Each
+ * day's visitors bar stands left of its views bar in the same colour, as on
+ * main: a fainter shade for visitors fell under 3:1 on the flat panel, and
+ * the shorter bar of a pair is always visitors.
+ */
+const SITE_SLOTS = 8;
 function buildSiteColorPairs(
   count: number,
-  baseColor = "oklch(0.575 0.163 255.5)",
 ): Array<{ views: string; visitors: string }> {
-  if (count <= 0) return [];
-  const complementary = generateComplementary(baseColor);
-  const gradient = interpolateGradient(
-    baseColor,
-    complementary,
-    Math.max(count, 2),
-  );
-  return Array.from({ length: count }, (_, index) => {
-    const views = gradient[index] ?? gradient[gradient.length - 1] ?? "#2978d6";
+  return Array.from({ length: Math.max(count, 0) }, (_, index) => {
+    const color =
+      index < SITE_SLOTS ? `var(--o-cat-${index + 1})` : "var(--o-cat-rest)";
     return {
-      views,
-      visitors: views,
+      views: color,
+      visitors: color,
     };
   });
 }
@@ -331,7 +185,7 @@ function SiteTrafficStackTooltip({
   active?: boolean;
   payload?: Array<{ payload?: Record<string, unknown> }>;
   series: SiteTrafficSeriesItem[];
-  dateFormatter: Intl.DateTimeFormat;
+  dateFormatter: ChartDateFormatter;
   viewsLabel: string;
   visitorsLabel: string;
   activeSiteIds: string[];
@@ -518,8 +372,8 @@ const SiteTrafficStackPlot = memo(function SiteTrafficStackPlot({
   series: SiteTrafficSeriesItem[];
   activeSiteIds: string[];
   className?: string;
-  tickFormatter: Intl.DateTimeFormat;
-  tooltipFormatter: Intl.DateTimeFormat;
+  tickFormatter: ChartDateFormatter;
+  tooltipFormatter: ChartDateFormatter;
   viewsLabel: string;
   visitorsLabel: string;
   locale: Locale;
@@ -542,6 +396,22 @@ const SiteTrafficStackPlot = memo(function SiteTrafficStackPlot({
     () => createChartNumberFormatter(intlLocale(locale)),
     [locale],
   );
+  // The axis is fitted to the tallest stack with round steps, so every label
+  // sits on its gridline (recharts' own ticks left the top one off its line).
+  const yAxisScale = useMemo(() => {
+    let max = 0;
+    for (const row of chartData) {
+      let views = 0;
+      let visitors = 0;
+      for (const item of series) {
+        views += safeChartCount(Number(row[item.viewsKey] ?? 0));
+        visitors += safeChartCount(Number(row[item.visitorsKey] ?? 0));
+      }
+      max = Math.max(max, views, visitors);
+    }
+    return niceAxis(max);
+  }, [chartData, series]);
+
   const yAxisWidth = useMemo(() => {
     const labels = chartData.map((row) => {
       let views = 0;
@@ -598,7 +468,7 @@ const SiteTrafficStackPlot = memo(function SiteTrafficStackPlot({
       >
         <BarChart
           data={chartData}
-          margin={{ left: 0, right: 8 }}
+          margin={{ left: 0, right: 8, top: 8 }}
           barCategoryGap="12%"
           barGap={2}
           onMouseMove={(state) => {
@@ -631,6 +501,8 @@ const SiteTrafficStackPlot = memo(function SiteTrafficStackPlot({
           />
           <YAxis
             width={yAxisWidth}
+            domain={[0, yAxisScale.top]}
+            ticks={yAxisScale.ticks}
             tickFormatter={(value) =>
               yAxisNumberFormatter.format(Number(value ?? 0))
             }
@@ -752,14 +624,12 @@ export const SiteTrafficStackChart = memo(function SiteTrafficStackChart({
   }, [sites]);
 
   const { series, config } = useMemo(() => {
-    // Mirrors NeutralPress DimensionStats: start from a base color, invert to complementary,
-    // then interpolate in OKLCH for evenly perceived multi-site colors.
     const pairs = buildSiteColorPairs(orderedSites.length);
     const nextSeries: SiteTrafficSeriesItem[] = orderedSites.map(
       (site, index) => {
         const colors = pairs[index] ?? {
-          views: "#2978d6",
-          visitors: "#2978d6",
+          views: "var(--o-cat-rest)",
+          visitors: "var(--o-cat-rest)",
         };
         return {
           siteId: site.id,
@@ -897,16 +767,12 @@ export const SiteTrafficStackChart = memo(function SiteTrafficStackChart({
         onHoverPoint={handleHoverPoint}
       />
 
-      <div className="flex flex-col gap-4 border-t border-border/40 pt-4">
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
         <div className="flex items-center justify-between text-xs">
           <span className="font-medium text-muted-foreground">
             <AutoTransition>
               {hoveredPoint ? (
-                <span className="inline-flex items-center gap-1.5 text-primary font-medium">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60 opacity-75"></span>
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary"></span>
-                  </span>
+                <span className="text-foreground tabular-nums">
                   {tooltipFormatter.format(
                     new Date(Number(hoveredPoint.timestampMs)),
                   )}
@@ -916,12 +782,13 @@ export const SiteTrafficStackChart = memo(function SiteTrafficStackChart({
               )}
             </AutoTransition>
           </span>
-          <span className="text-[11px] text-muted-foreground font-medium">
+          {/* Names the figures beside each site: views, then visitors. */}
+          <span className="text-muted-foreground">
             {viewsLabel} / {visitorsLabel}
           </span>
         </div>
 
-        <div className="grid gap-x-6 gap-y-0.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-x-6 gap-y-0.5">
           {series.map((item) => {
             const { views, visitors } = getSiteValues(item.siteId, item);
             return (
@@ -931,7 +798,7 @@ export const SiteTrafficStackChart = memo(function SiteTrafficStackChart({
                 aria-pressed={activeSiteIdSet.has(item.siteId)}
                 onClick={() => handleToggleSite(item.siteId)}
                 className={cn(
-                  "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2.5 py-1 text-left border-0 bg-transparent cursor-pointer transition-all hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/60",
+                  "-mx-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2.5 py-1 text-left border-0 bg-transparent cursor-pointer transition-[opacity,background-color] hover:bg-[var(--o-hover)] focus-visible:outline-2 focus-visible:outline-[var(--o-focus)]",
                   hasActiveSites && !activeSiteIdSet.has(item.siteId)
                     ? "opacity-40"
                     : "opacity-100",

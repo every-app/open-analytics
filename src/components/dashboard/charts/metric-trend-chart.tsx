@@ -18,12 +18,18 @@ import {
 } from "recharts";
 
 import {
+  type ChartDateFormatter,
   createChartAxisDateFormatter,
   createChartTooltipDateFormatter,
 } from "@/lib/dashboard/chart-time";
 import type { DashboardInterval } from "@/lib/dashboard/query-state";
 import type { Locale } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
+
+import { dashedKey } from "./dashed-key";
+
+/** The previous period is drawn dashed; its key is a dashed line too. */
+const PreviousPeriodKey = dashedKey("var(--color-chart-secondary)");
 
 export interface MetricTrendPoint {
   timestampMs: number;
@@ -33,8 +39,38 @@ export interface MetricTrendPoint {
 export interface ChartRow {
   timestampMs: number;
   value: number | null;
+  /** The line as drawn solid: every finished interval. */
+  solidValue?: number | null;
+  /** The dashed last stretch into the interval still under way. */
+  partialValue?: number | null;
   comparisonTimestampMs?: number;
   comparisonValue?: number | null;
+}
+
+const INTERVAL_MS: Record<Exclude<DashboardInterval, "month">, number> = {
+  minute: 60_000,
+  hour: 3_600_000,
+  day: 86_400_000,
+  week: 7 * 86_400_000,
+};
+
+/** Whether the bucket starting at `startMs` is still under way (today). */
+export function isUnfinishedBucket(
+  startMs: number,
+  interval: DashboardInterval,
+  timeZone: string,
+  nowMs: number,
+): boolean {
+  if (startMs > nowMs) return false;
+  if (interval === "month") {
+    const month = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+    });
+    return month.format(startMs) === month.format(nowMs);
+  }
+  return nowMs < startMs + INTERVAL_MS[interval];
 }
 
 type SeriesKey = "value" | "comparisonValue";
@@ -114,7 +150,7 @@ function MetricTrendTooltip({
   metricLabel: string;
   comparisonLabel?: string;
   formatValue: (value: number) => string;
-  dateFormatter: Intl.DateTimeFormat;
+  dateFormatter: ChartDateFormatter;
 }) {
   const row = payload?.[0]?.payload as ChartRow | undefined;
   if (!active || !row) return null;
@@ -175,13 +211,26 @@ export function MetricTrendChart({
   className,
 }: MetricTrendChartProps) {
   const gradientId = useId().replace(/:/g, "");
+  // The last interval, when it is still under way (today), drops toward zero:
+  // it is drawn dashed from the last finished one, so it doesn't read as a fall.
+  const last = points.at(-1);
+  const unfinished =
+    points.length > 1 &&
+    last !== undefined &&
+    last.value !== null &&
+    points.at(-2)?.value !== null &&
+    isUnfinishedBucket(last.timestampMs, interval, timeZone, Date.now());
   const rows = useMemo<ChartRow[]>(
     () =>
       points.map((point, index) => {
         const reference = comparison?.points[index];
+        const isLast = index === points.length - 1;
         return {
           timestampMs: point.timestampMs,
           value: point.value,
+          solidValue: unfinished && isLast ? null : point.value,
+          partialValue:
+            unfinished && index >= points.length - 2 ? point.value : null,
           ...(comparison
             ? {
                 comparisonTimestampMs: reference?.timestampMs,
@@ -190,7 +239,7 @@ export function MetricTrendChart({
             : {}),
         };
       }),
-    [comparison, points],
+    [comparison, points, unfinished],
   );
   const axisFormatter = useMemo(
     () => createChartAxisDateFormatter(locale, interval, timeZone, "regular"),
@@ -223,11 +272,14 @@ export function MetricTrendChart({
         )}
         config={{
           value: { label, color: "var(--color-chart-1)" },
+          // The legend names the solid line; the dashed stretch has none.
+          solidValue: { label, color: "var(--color-chart-1)" },
           ...(comparison
             ? {
                 comparisonValue: {
                   label: comparison.label,
-                  color: "var(--color-chart-secondary-1)",
+                  color: "var(--color-chart-secondary)",
+                  icon: PreviousPeriodKey,
                 },
               }
             : {}),
@@ -298,7 +350,7 @@ export function MetricTrendChart({
             />
           ) : null}
           <Area
-            dataKey="value"
+            dataKey="solidValue"
             type="linear"
             stroke="var(--color-value)"
             fill={`url(#${gradientId})`}
@@ -311,6 +363,24 @@ export function MetricTrendChart({
             }}
             isAnimationActive={false}
           />
+          {unfinished ? (
+            <Area
+              dataKey="partialValue"
+              legendType="none"
+              type="linear"
+              stroke="var(--color-value)"
+              strokeDasharray="4 3"
+              fill={`url(#${gradientId})`}
+              strokeWidth={2}
+              dot={false}
+              activeDot={{
+                r: 3,
+                stroke: "var(--color-value)",
+                fill: "var(--color-value)",
+              }}
+              isAnimationActive={false}
+            />
+          ) : null}
           {comparison ? (
             <ChartLegend content={<ChartLegendContent className="pt-2" />} />
           ) : null}

@@ -1,7 +1,6 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { Button } from "@insightflare/ui/button";
 import { VerticalScrollMask } from "@insightflare/ui/vertical-scroll-mask";
-import { CheckIcon, FunnelXIcon, XIcon } from "lucide-react";
 
 import type { TimeWindow } from "@/lib/dashboard/query-state";
 import {
@@ -87,9 +86,8 @@ export function FilterEditor({
           </p>
         ) : null}
       </VerticalScrollMask>
-      <div className="sticky bottom-0 z-10 -mx-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t bg-background px-4 py-3">
+      <div className="sticky bottom-0 z-10 -mx-4 flex min-w-0 flex-wrap items-center justify-between gap-2 px-4 py-3">
         <Button type="button" variant="ghost" onClick={() => onChange([])}>
-          <FunnelXIcon data-icon="inline-start" />
           {messages.filters.clear}
         </Button>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -153,12 +151,10 @@ export function FilterDslEditor({
       }}
       footerActions={
         <>
-          <Button type="button" variant="outline" onClick={onCancel}>
-            <XIcon data-icon="inline-start" />
+          <Button type="button" variant="ghost" onClick={onCancel}>
             {cancelLabel}
           </Button>
           <Button type="button" onClick={apply}>
-            <CheckIcon data-icon="inline-start" />
             {applyLabel}
           </Button>
         </>

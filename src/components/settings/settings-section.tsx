@@ -1,59 +1,58 @@
-import type { ReactNode } from "react";
-import { PageHeading } from "@insightflare/ui/page-heading";
+import { createContext, type ReactNode, useContext, useId } from "react";
 
+import { Panel, WorkspacePage } from "@/components/optic";
 import { cn } from "@/lib/utils";
 
-// Settings pages are titled sections of cards, and each card is a stack of
-// rows: what the setting is on the left, its control on the right.
+// Settings pages are OpenSEO's workspace pages (Optic): the page's title row,
+// then glass panels, each a titled section of rows: what the setting is on the
+// left, its control on the right.
 
 /**
- * A settings page's margins. `wide` is for pages built around a table or a
- * chart; the rest keep the reading width of a column of rows.
+ * Set by an area with sections of its own (Settings): the title its pages
+ * share and the section tabs under it.
  */
-export function SettingsFrame({
-  width = "default",
-  children,
-}: {
-  width?: "default" | "wide";
-  children: ReactNode;
-}) {
-  return (
-    <div className="px-4 pt-6 pb-24 md:px-10 md:pt-10 md:pb-12">
-      <div
-        className={cn(
-          "mx-auto space-y-10",
-          width === "wide" ? "max-w-6xl" : "max-w-3xl",
-        )}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+export const SettingsAreaContext = createContext<{
+  title: string;
+  nav: ReactNode;
+} | null>(null);
 
-/** One settings page: its title, then its sections. */
+/**
+ * One settings page: its title row (the area's title and tabs when it sits in
+ * one), then its sections. `wide` is for pages built around a table; the rest
+ * keep a reading column.
+ */
 export function SettingsPage({
   title,
   subtitle,
+  parent,
   actions,
   width,
   children,
 }: {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
+  /** The way back, before the title (`o-crumb-link`s), as in OpenSEO. */
+  parent?: ReactNode;
   actions?: ReactNode;
   width?: "default" | "wide";
   children: ReactNode;
 }) {
+  const area = useContext(SettingsAreaContext);
   return (
-    <SettingsFrame width={width}>
-      <PageHeading title={title} subtitle={subtitle} actions={actions} />
+    <WorkspacePage
+      title={area?.title ?? title}
+      parent={parent}
+      description={subtitle}
+      actions={actions}
+      nav={area?.nav}
+      wide={width === "wide"}
+    >
       {children}
-    </SettingsFrame>
+    </WorkspacePage>
   );
 }
 
-/** A titled group of settings: one or more `SettingsCard`s. */
+/** A titled group of settings: a glass panel of one or more `SettingsCard`s. */
 export function SettingsSection({
   title,
   description,
@@ -66,32 +65,37 @@ export function SettingsSection({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const titleId = useId();
   return (
-    <section className="space-y-3">
-      <div
-        className={cn(
-          "flex justify-between gap-3",
-          // A title alone sits level with the action; under a description
-          // the action lines up with the description.
-          description ? "items-end" : "items-center",
-        )}
+    <section className="o-ws-sec-wrap">
+      <Panel
+        as="div"
+        className="o-ws-sec"
+        labelledBy={title ? titleId : undefined}
       >
-        <div className="min-w-0 space-y-1">
-          {title ? (
-            <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-          ) : null}
-          {description ? (
-            <p className="text-sm text-muted-foreground">{description}</p>
-          ) : null}
-        </div>
-        {action ? <div className="flex shrink-0 gap-2">{action}</div> : null}
-      </div>
-      {children}
+        {title || description || action ? (
+          <header className="o-ws-sec-head">
+            <div className="o-ws-sec-title">
+              {title ? (
+                <h2 className="o-panel-title" id={titleId}>
+                  {title}
+                </h2>
+              ) : null}
+              {description ? <p>{description}</p> : null}
+            </div>
+            {action ? <div className="o-ws-sec-actions">{action}</div> : null}
+          </header>
+        ) : null}
+        {children}
+      </Panel>
     </section>
   );
 }
 
-/** A card of settings rows, divided by hairlines. */
+/**
+ * The rows (or a table, or a form) of a section, under a hairline. Its own
+ * content brings its side padding; rows carry the panel's.
+ */
 export function SettingsCard({
   children,
   className,
@@ -100,21 +104,14 @@ export function SettingsCard({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "divide-y divide-border overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-xs",
-        className,
-      )}
-    >
-      {children}
-    </div>
+    <div className={cn("o-ws-sec-body o-ws-flush", className)}>{children}</div>
   );
 }
 
 /**
  * One setting: its name and what it does on the left, its control on the
- * right. Below `sm` the control drops under the text. Pass `htmlFor` when
- * the control is a single field, so the name labels it.
+ * right. In a narrow panel the control drops under the text. Pass `htmlFor`
+ * when the control is a single field, so the name labels it.
  */
 export function SettingsRow({
   label,
@@ -133,47 +130,35 @@ export function SettingsRow({
 }) {
   const Label = htmlFor ? "label" : "div";
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 px-5 py-4",
-        !stacked && "sm:flex-row sm:items-center sm:justify-between sm:gap-8",
-      )}
-    >
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={htmlFor} className="block text-sm font-medium">
+    <div className={cn("o-ws-row o-ws-row-pad", stacked && "o-ws-row-stacked")}>
+      <div className="o-ws-row-text">
+        <Label htmlFor={htmlFor} className="o-ws-row-label">
           {label}
         </Label>
         {description ? (
-          <div className="text-sm text-muted-foreground">{description}</div>
+          <div className="o-ws-row-desc">{description}</div>
         ) : null}
       </div>
       {children ? (
-        <div
-          className={cn(
-            "flex min-w-0 items-center gap-2",
-            !stacked && "sm:shrink-0 sm:justify-end",
-          )}
-        >
-          {children}
-        </div>
+        <div className="o-ws-row-ctl o-ws-row-ctl-inline">{children}</div>
       ) : null}
     </div>
   );
 }
 
-/** A strip under a card's rows for its Save button and the like. */
+/** A bar under a section's rows for its Save button and the like. */
 export function SettingsCardFooter({
   children,
   note,
 }: {
   children: ReactNode;
-  /** A short line on the left, such as who may change the card. */
+  /** A short line on the left, such as who may change the section. */
   note?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 bg-foreground/[0.02] px-5 py-3">
-      <div className="min-w-0 text-sm text-muted-foreground">{note}</div>
-      <div className="flex shrink-0 items-center gap-2">{children}</div>
-    </div>
+    <footer className="o-ws-sec-foot">
+      {note ? <div className="o-ws-foot-note">{note}</div> : null}
+      {children}
+    </footer>
   );
 }

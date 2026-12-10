@@ -131,7 +131,7 @@ export function RuleFormFields({
               key={type}
               type="button"
               className={cn(
-                "min-h-16 border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50",
+                "oa-focus min-h-16 border px-3 py-2 text-left text-xs transition-colors",
                 form.type === type
                   ? "border-primary bg-primary/8 text-foreground"
                   : "border-border bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground",

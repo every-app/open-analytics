@@ -1,8 +1,9 @@
 import { memo } from "react";
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 
 export const METRIC_AREA_COLOR = "var(--color-chart-1)";
-export const COMPARISON_AREA_COLOR = "var(--color-chart-secondary-1)";
+/** The previous period: orange, a distinct hue that keeps 3:1 on the panel. */
+export const COMPARISON_AREA_COLOR = "var(--color-chart-secondary)";
 export function formatChangeRate(value: number | null): string | null {
   if (value === null) return null;
   return `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
@@ -27,8 +28,12 @@ export const ChangeRateInline = memo(function ChangeRateInline({
   // As Plausible: the arrow says which way and whether that's good, so only
   // it takes the color, and the number is the size of the change.
   return (
-    <span className="inline-flex items-end gap-0.5 font-mono text-xs leading-none text-muted-foreground">
-      <Icon className={`size-3.5 ${changeRateClass(value, lowerIsBetter)}`} />
+    <span className="oa-change">
+      <Icon
+        aria-hidden
+        data-direction={value >= 0 ? "up" : "down"}
+        className={changeRateClass(value, lowerIsBetter)}
+      />
       {`${Math.abs(value).toFixed(1)}%`}
     </span>
   );

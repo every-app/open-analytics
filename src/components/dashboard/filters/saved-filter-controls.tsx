@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@insightflare/ui/select";
-import { UserIcon } from "lucide-react";
+import { UserIcon } from "@phosphor-icons/react";
 
 import type { TimeWindow } from "@/lib/dashboard/query-state";
 import {

@@ -5,7 +5,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@insightflare/ui/responsive-dialog";
-import { ListFilterIcon } from "lucide-react";
 
 import { FilterDslEditor } from "@/components/dashboard/filters/filter-editor";
 import type { TimeWindow } from "@/lib/dashboard/query-state";
@@ -36,9 +35,7 @@ export function GoalFilterDialog({
         onPointerDown={(event) => event.stopPropagation()}
       >
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle icon={ListFilterIcon}>
-            {labels.filter}
-          </ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>{labels.filter}</ResponsiveDialogTitle>
         </ResponsiveDialogHeader>
         <ResponsiveDialogBody
           scrollable={false}

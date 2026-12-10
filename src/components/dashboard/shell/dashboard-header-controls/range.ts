@@ -125,23 +125,37 @@ export function toDateRange(
     to: toDate,
   };
 }
-/** A range's first and last day; `to` is exclusive. */
-/** The days a range covers; `withYear: false` drops the years, for a narrow header. */
+/**
+ * The days a range covers (`to` is exclusive), in OpenSEO's style: "Nov 8 –
+ * Dec 8", with the years only when a day isn't in this year (in the zone).
+ * `withYear: false` always drops them, for a narrow header.
+ */
 export function formatDateSpan(
   locale: Locale,
   timeZone: string,
   from?: number,
   to?: number,
-  { withYear = true }: { withYear?: boolean } = {},
+  {
+    withYear = "auto",
+    now = Date.now(),
+  }: { withYear?: boolean | "auto"; now?: number } = {},
 ): string {
   if (!Number.isFinite(from) || !Number.isFinite(to)) return "";
+  const first = from as number;
+  const last = (to as number) - 1;
+  const yearOf = new Intl.DateTimeFormat("en", { timeZone, year: "numeric" });
+  const thisYear = yearOf.format(now);
+  const showYear =
+    withYear === "auto"
+      ? yearOf.format(first) !== thisYear || yearOf.format(last) !== thisYear
+      : withYear;
   const formatter = new Intl.DateTimeFormat(intlLocale(locale), {
-    year: withYear ? "numeric" : undefined,
+    year: showYear ? "numeric" : undefined,
     month: "short",
     day: "numeric",
     timeZone,
   });
-  return `${formatter.format(new Date(from as number))} - ${formatter.format(new Date((to as number) - 1))}`;
+  return `${formatter.format(new Date(first))} – ${formatter.format(new Date(last))}`;
 }
 /**
  * The calendar months a range steps by: Month to date by its month, Year to

@@ -144,15 +144,12 @@ function buttonWithText(text: string): HTMLButtonElement | undefined {
   );
 }
 /** Selects a Radix tab the way a pointer does: on mouse down. */
+// The goal's trigger is a segmented control: one radio per kind.
 function selectTab(label: string) {
-  const tab = Array.from(document.body.querySelectorAll('[role="tab"]')).find(
-    (element) => element.textContent === label,
-  );
-  act(() => {
-    tab?.dispatchEvent(
-      new MouseEvent("mousedown", { bubbles: true, button: 0 }),
-    );
-  });
+  const option = Array.from(
+    document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+  ).find((element) => element.textContent === label);
+  act(() => option?.click());
 }
 function typeInto(selector: string, value: string) {
   const input = document.body.querySelector<HTMLInputElement>(selector);
@@ -316,19 +313,18 @@ describe("Goal dashboard components", () => {
         button.textContent?.includes(labels.edit),
       ),
     ).toBe(true);
+    // Delete sits in the ⋯ menu.
     expect(
-      Array.from(container.querySelectorAll("button")).some((button) =>
-        button.textContent?.includes(labels.delete),
-      ),
-    ).toBe(true);
+      container.querySelector(`button[aria-label="${labels.moreActions}"]`),
+    ).not.toBeNull();
     expect(
       Array.from(container.querySelectorAll("button")).find((button) =>
         button.textContent?.includes(labels.edit),
       )?.disabled,
     ).toBe(false);
     expect(
-      Array.from(container.querySelectorAll("button")).find((button) =>
-        button.textContent?.includes(labels.delete),
+      container.querySelector<HTMLButtonElement>(
+        `button[aria-label="${labels.moreActions}"]`,
       )?.disabled,
     ).toBe(false);
     expect(container.textContent).toContain('Event name equals "purchase"');
@@ -435,8 +431,12 @@ describe("Goal dashboard components", () => {
       Array.from(container.querySelectorAll("button")).find((button) =>
         button.textContent?.includes(label),
       );
+    const moreActions = () =>
+      container.querySelector<HTMLButtonElement>(
+        `button[aria-label="${labels.moreActions}"]`,
+      );
     expect(findAction(labels.edit)?.disabled).toBe(false);
-    expect(findAction(labels.delete)?.disabled).toBe(false);
+    expect(moreActions()?.disabled).toBe(false);
 
     act(() => {
       root.render(
@@ -469,7 +469,7 @@ describe("Goal dashboard components", () => {
       );
     });
     expect(findAction(labels.edit)?.disabled).toBe(true);
-    expect(findAction(labels.delete)?.disabled).toBe(true);
+    expect(moreActions()?.disabled).toBe(true);
     act(() => root.unmount());
     container.remove();
   });
@@ -639,7 +639,7 @@ describe("Goal dashboard components", () => {
     );
 
     const selectedTab = document.body.querySelector(
-      '[role="tab"][aria-selected="true"]',
+      '[role="radio"][aria-checked="true"]',
     );
     expect(selectedTab?.textContent).toBe(labels.triggerScrollDepth);
     expect(inputValue("#goal-scroll-threshold")).toBe("90");
@@ -676,7 +676,7 @@ describe("Goal dashboard components", () => {
       }),
     );
     expect(
-      document.body.querySelector('[role="tab"][aria-selected="true"]')
+      document.body.querySelector('[role="radio"][aria-checked="true"]')
         ?.textContent,
     ).toBe(labels.triggerFilter);
     expect(buttonWithText(`${labels.filter} (2)`)).toBeDefined();

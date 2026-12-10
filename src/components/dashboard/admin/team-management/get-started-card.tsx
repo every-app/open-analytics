@@ -1,14 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { Button, buttonVariants } from "@insightflare/ui/button";
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  CheckIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-} from "lucide-react";
 
+import { btnClass, Panel, PanelHead } from "@/components/optic";
 import { GET_STARTED_COLLAPSED_KEY } from "@/lib/dashboard/get-started";
 import { buildSettingsPath, buildSitePath } from "@/lib/dashboard/paths";
 import { requestAdminService } from "@/lib/dashboard-api/client/admin-service";
@@ -21,7 +20,6 @@ import Link from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 import { useTeamManagementContext } from "./context";
-import { STEP_ILLUSTRATIONS } from "./step-illustrations";
 
 /** Where a step leads: a page here, the gateway, or the create-site dialog. */
 type StepTarget =
@@ -30,9 +28,10 @@ type StepTarget =
   | { kind: "action"; onClick: () => void };
 
 /**
- * All sites' Get started card: the next three steps as cards, how many are
- * done, and the done ones folded underneath. The server picks the steps
- * worth offering (get-started.ts); the card is gone once they're all done.
+ * All sites' Get started panel: the next three steps in a numbered row (as
+ * Optic's StartSteps), how many are done beside the title, and the done ones
+ * folded underneath. The server picks the steps worth offering
+ * (get-started.ts); the panel is gone once they're all done.
  */
 export function GetStartedCard() {
   const { canManage, messages, dashboardSites, openCreateSiteDialog } =
@@ -94,80 +93,75 @@ export function GetStartedCard() {
   };
 
   return (
-    <section
-      aria-labelledby="get-started-title"
-      className="rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
-    >
-      <header className="flex items-center justify-between gap-4">
-        <h2
-          id="get-started-title"
-          className="text-xl font-semibold tracking-tight"
-        >
-          {copy.title}
-        </h2>
-        <div className="flex items-center gap-3">
-          <ProgressRing done={done.length} total={steps.length} />
-          <span className="text-sm whitespace-nowrap tabular-nums">
-            {formatI18nTemplate(copy.progress, {
-              done: done.length,
-              total: steps.length,
-            })}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon-sm"
+    <Panel labelledBy="get-started-title">
+      <PanelHead
+        id="get-started-title"
+        title={copy.title}
+        count={formatI18nTemplate(copy.progress, {
+          done: done.length,
+          total: steps.length,
+        })}
+        actions={
+          <button
+            type="button"
+            className={cn(btnClass("quiet", "sm"), "o-icon-btn -mr-1.5")}
             aria-expanded={!collapsed}
             aria-controls="get-started-steps"
             aria-label={collapsed ? copy.showSteps : copy.hideSteps}
             onClick={toggle}
           >
-            <ChevronUpIcon
-              className={cn("transition-transform", collapsed && "rotate-180")}
+            <CaretDownIcon
+              aria-hidden
+              className={cn(
+                "transition-transform",
+                collapsed ? null : "rotate-180",
+              )}
             />
-          </Button>
-        </div>
-      </header>
+          </button>
+        }
+      />
 
       {collapsed ? null : (
         <div id="get-started-steps" data-get-started-steps="">
-          <ol className="mt-5 grid gap-4 md:grid-cols-3">
+          <ol className="o-start-steps oa-start-steps">
             {next.map((step) => (
-              <StepCard
+              <li
                 key={step.id}
-                id={step.id}
-                number={steps.indexOf(step) + 1}
-                title={copy.steps[step.id]}
-                target={targets[step.id]}
-              />
+                style={{
+                  counterSet: `o-start-step ${steps.indexOf(step) + 1}`,
+                }}
+              >
+                <StepLink target={targets[step.id]}>
+                  <b>{copy.steps[step.id]}</b>
+                  <CaretRightIcon aria-hidden className="oa-step-go" />
+                </StepLink>
+              </li>
             ))}
           </ol>
           {done.length > 0 ? (
-            <div className="mt-4">
+            <div className="oa-start-done">
               <button
                 type="button"
                 aria-expanded={showDone}
                 aria-controls="get-started-done"
                 onClick={() => setShowDone((value) => !value)}
-                className="flex items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={cn(btnClass("quiet", "sm"), "-ml-2")}
               >
-                <CheckIcon className="size-4 text-success" aria-hidden />
+                <CheckIcon aria-hidden className="text-[var(--o-good)]" />
                 {formatI18nTemplate(copy.completed, { count: done.length })}
-                <ChevronRightIcon
+                <CaretRightIcon
+                  aria-hidden
                   className={cn(
-                    "size-4 text-muted-foreground transition-transform",
+                    "text-[var(--o-ink-3)] transition-transform",
                     showDone && "rotate-90",
                   )}
-                  aria-hidden
                 />
               </button>
               {showDone ? (
-                <ul id="get-started-done" className="mt-3 space-y-2">
+                <ul id="get-started-done">
                   {done.map((step) => (
-                    <li
-                      key={step.id}
-                      className="flex items-center gap-2 text-sm text-muted-foreground"
-                    >
-                      <CheckIcon className="size-4 text-success" aria-hidden />
+                    <li key={step.id}>
+                      <CheckIcon aria-hidden className="text-[var(--o-good)]" />
                       {copy.steps[step.id]}
                     </li>
                   ))}
@@ -177,56 +171,11 @@ export function GetStartedCard() {
           ) : null}
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
-function StepCard({
-  id,
-  number,
-  title,
-  target,
-}: {
-  id: GetStartedStepId;
-  number: number;
-  title: string;
-  target: StepTarget;
-}) {
-  const Illustration = STEP_ILLUSTRATIONS[id];
-  return (
-    <li className="relative overflow-hidden rounded-xl border border-border bg-muted/40 shadow-xs transition-[border-color,box-shadow,translate] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md md:min-h-56">
-      <StepLink target={target}>
-        <span className="flex items-start gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-sm font-medium shadow-xs">
-            {number}
-          </span>
-          <span className="min-w-0 pt-1.5 text-left leading-tight font-semibold">
-            {title}
-          </span>
-        </span>
-        <span className="hidden md:contents">
-          <Illustration />
-        </span>
-        <span
-          aria-hidden
-          className={cn(
-            buttonVariants({ size: "icon" }),
-            "relative ml-auto shrink-0 group-hover/step:bg-primary/80 md:mt-auto md:ml-0",
-          )}
-        >
-          <ArrowRightIcon className="transition-transform group-hover/step:translate-x-0.5" />
-        </span>
-      </StepLink>
-    </li>
-  );
-}
-
-// A row on phones; from md up, a tall card with the picture and the arrow
-// at its foot.
-const STEP_LINK_CLASS =
-  "group/step flex h-full w-full items-center gap-4 rounded-xl p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-56 md:flex-col md:items-stretch md:p-5";
-
-/** The whole card is the step's link, or its button. */
+/** The whole step is the step's link, or its button. */
 function StepLink({
   target,
   children,
@@ -236,11 +185,7 @@ function StepLink({
 }) {
   if (target.kind === "action") {
     return (
-      <button
-        type="button"
-        onClick={target.onClick}
-        className={cn(STEP_LINK_CLASS, "cursor-pointer")}
-      >
+      <button type="button" onClick={target.onClick} className="oa-step">
         {children}
       </button>
     );
@@ -251,45 +196,15 @@ function StepLink({
         href={target.href}
         target="_blank"
         rel="noreferrer"
-        className={STEP_LINK_CLASS}
+        className="oa-step"
       >
         {children}
       </a>
     );
   }
   return (
-    <Link href={target.href} className={STEP_LINK_CLASS}>
+    <Link href={target.href} className="oa-step">
       {children}
     </Link>
-  );
-}
-
-/** A ring that fills as steps are done. */
-function ProgressRing({ done, total }: { done: number; total: number }) {
-  const radius = 9;
-  const circumference = 2 * Math.PI * radius;
-  const share = total === 0 ? 0 : done / total;
-  return (
-    <svg viewBox="0 0 24 24" className="size-6 -rotate-90" aria-hidden>
-      <circle
-        cx="12"
-        cy="12"
-        r={radius}
-        fill="none"
-        strokeWidth="3"
-        className="stroke-foreground/10"
-      />
-      <circle
-        cx="12"
-        cy="12"
-        r={radius}
-        fill="none"
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={circumference * (1 - share)}
-        className="stroke-primary transition-[stroke-dashoffset]"
-      />
-    </svg>
   );
 }

@@ -77,6 +77,8 @@ function revenueColumn(
     getValue: (row) => (row.revenue ? amount(row.revenue) : 0),
     format: (value, row) =>
       row.revenue ? currencyFormat(locale, value, row.revenue.currency) : "—",
+    // On phones a row opens the goal, which shows its revenue.
+    hideOnPhone: true,
   };
 }
 
@@ -100,6 +102,8 @@ export function goalConversionColumns(
     {
       key: "total",
       label: labels.total,
+      // On phones a row opens the goal, which shows its sessions.
+      hideOnPhone: true,
       getValue: (row) => row.total ?? 0,
       format: (value, row) =>
         row.total === null ? "—" : numberFormat(locale, value),

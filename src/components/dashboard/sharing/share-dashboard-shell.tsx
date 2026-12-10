@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
-import { EmptyState } from "@/components/common/empty-state";
 import { FilterPills } from "@/components/dashboard/filters/filter-pills";
 import { ShareHeader } from "@/components/dashboard/sharing/share-header";
 import { DashboardQueryProvider } from "@/components/dashboard/shell/dashboard-query-provider";
+import { Panel, SectionMessage } from "@/components/optic";
 import { PageTransition } from "@/components/page-transition";
 import { publicDashboardSiteId } from "@/lib/dashboard/client/request";
 import { parseFilterDocumentFromSearchParams } from "@/lib/dashboard/query-state";
@@ -43,7 +43,8 @@ export function ShareDashboardShell({
       initialFilters={initialFilters}
     >
       <div className="flex min-h-svh flex-col bg-background text-foreground">
-        <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/90 backdrop-blur">
+        {/* The page ground under a blur: Optic's background is transparent. */}
+        <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-[color-mix(in_srgb,var(--o-ground)_88%,transparent)] backdrop-blur-md">
           <div className="px-4 py-2 md:px-6 md:py-3">
             <ShareHeader
               locale={locale}
@@ -65,11 +66,9 @@ export function ShareDashboardShell({
           {hasData ? (
             <PageTransition>{children}</PageTransition>
           ) : (
-            <EmptyState
-              title={messages.share.noData}
-              variant="card"
-              className="min-h-64"
-            />
+            <Panel as="div">
+              <SectionMessage size="page" title={messages.share.noData} />
+            </Panel>
           )}
         </main>
       </div>

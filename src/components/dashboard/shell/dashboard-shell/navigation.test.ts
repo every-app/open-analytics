@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseShellRouteState, siteNavItemsFor } from "./navigation";
+import { parseShellRouteState, SITE_NAV_ITEMS } from "./navigation";
 
 describe("parseShellRouteState", () => {
   it("finds a site page and keeps its date controls on", () => {
@@ -42,14 +42,8 @@ describe("parseShellRouteState", () => {
   });
 });
 
-describe("siteNavItemsFor", () => {
-  it("lists Real-time in the sidebar after Overview, and Site settings only for managers", () => {
-    expect(siteNavItemsFor(true)).toEqual([
-      "overview",
-      "realtime",
-      "funnels",
-      "settings",
-    ]);
-    expect(siteNavItemsFor(false)).toEqual(["overview", "realtime", "funnels"]);
+describe("SITE_NAV_ITEMS", () => {
+  it("lists Real-time in the sidebar after Overview, and leaves Site settings to the switcher's menu", () => {
+    expect(SITE_NAV_ITEMS).toEqual(["overview", "realtime", "funnels"]);
   });
 });

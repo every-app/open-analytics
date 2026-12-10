@@ -11,6 +11,8 @@ import tseslint from "typescript-eslint";
 export default [
   {
     ignores: [
+      // The design-pass skill's scripts, kept in step with OpenSEO's copy.
+      ".agents/**",
       ".cache/**",
       ".cloudflare/**",
       ".everyapp/**",

@@ -20,6 +20,10 @@ import {
 
 import { cn } from "../utils/cn";
 import { intlLocale } from "./chart-format";
+import {
+  createChartAxisDateFormatter,
+  createChartTooltipDateFormatter,
+} from "./chart-time";
 import type { ChartTimeWindow as TimeWindow } from "./types";
 import type { PerformanceMetricKey } from "./types";
 import type { ChartLocale as Locale } from "./types";
@@ -71,58 +75,26 @@ const ZONE_COLORS = {
   needsImprovement: "oklch(0.8 0.15 80)",
   poor: "var(--color-destructive)",
 } as const;
+// OpenSEO's date style, shared with the other charts: "Nov 9", with the year
+// only when it isn't this year.
 function tickDateFormat(
   localeCode: string,
   interval: TimeWindow["interval"],
   timeZone: string,
 ) {
-  if (interval === "minute" || interval === "hour") {
-    return new Intl.DateTimeFormat(localeCode, {
-      timeZone,
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
-  if (interval === "month") {
-    return new Intl.DateTimeFormat(localeCode, {
-      timeZone,
-      year: "numeric",
-      month: "short",
-    });
-  }
-  return new Intl.DateTimeFormat(localeCode, {
+  return createChartAxisDateFormatter(
+    localeCode,
+    interval,
     timeZone,
-    month: "short",
-    day: "numeric",
-  });
+    interval === "minute" || interval === "hour" ? "time" : "regular",
+  );
 }
 function tooltipDateFormat(
   localeCode: string,
   interval: TimeWindow["interval"],
   timeZone: string,
 ) {
-  if (interval === "minute" || interval === "hour") {
-    return new Intl.DateTimeFormat(localeCode, {
-      timeZone,
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
-  if (interval === "month") {
-    return new Intl.DateTimeFormat(localeCode, {
-      timeZone,
-      year: "numeric",
-      month: "long",
-    });
-  }
-  return new Intl.DateTimeFormat(localeCode, {
-    timeZone,
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  return createChartTooltipDateFormatter(localeCode, interval, timeZone);
 }
 function chartDomain(
   key: PerformanceMetricKey | "score",

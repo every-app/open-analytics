@@ -4,7 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@insightflare/ui/tooltip";
-import { InfoIcon } from "lucide-react";
+import { InfoIcon } from "@phosphor-icons/react";
 
 /**
  * An (i) beside a setting's name that explains it on hover or focus.
@@ -23,7 +23,7 @@ export function InfoTooltip({
         <button
           type="button"
           aria-label={label}
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm align-middle text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="oa-focus inline-flex size-4 shrink-0 items-center justify-center rounded-sm align-middle text-muted-foreground transition-colors hover:text-foreground"
         >
           <InfoIcon aria-hidden className="size-3.5" />
         </button>

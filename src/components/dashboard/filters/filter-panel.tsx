@@ -1,14 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@insightflare/ui/alert-dialog";
 import { Button } from "@insightflare/ui/button";
 import {
   ResponsiveDialog,
@@ -21,14 +11,8 @@ import {
 } from "@insightflare/ui/responsive-dialog";
 import { Spinner } from "@insightflare/ui/spinner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CheckIcon,
-  CopyIcon,
-  PencilIcon,
-  SaveIcon,
-  Trash2Icon,
-} from "lucide-react";
 
+import { Btn, ConfirmAction } from "@/components/optic";
 import {
   createSavedFilter,
   deleteSavedFilter,
@@ -47,6 +31,7 @@ import {
   filterFingerprint,
   parseFilterDsl,
 } from "@/lib/filter-contract/index";
+import { formatI18nTemplate } from "@/lib/i18n/template";
 import type { SavedFilter } from "@/lib/saved-filters";
 
 import type { EditorCondition } from "./filter-editor/model";
@@ -367,7 +352,6 @@ export function FilterPanel({
                 variant="outline"
                 onClick={() => openSavedFilterCreate()}
               >
-                <SaveIcon data-icon="inline-start" />
                 <span>{messages.filterBuilder.saveThisFilter}</span>
               </Button>
             ) : null}
@@ -377,7 +361,6 @@ export function FilterPanel({
                 variant="outline"
                 onClick={() => openSavedFilterCreate(matchedSavedFilter)}
               >
-                <CopyIcon data-icon="inline-start" />
                 <span>{messages.filterBuilder.saveAsThisFilter}</span>
               </Button>
             ) : null}
@@ -387,7 +370,6 @@ export function FilterPanel({
                 variant="outline"
                 onClick={() => openSavedFilterManagement(matchedSavedFilter)}
               >
-                <PencilIcon data-icon="inline-start" />
                 <span>{messages.filterBuilder.manageThisFilter}</span>
               </Button>
             ) : null}
@@ -400,14 +382,11 @@ export function FilterPanel({
               >
                 {updateSavedFilterMutation.isPending ? (
                   <Spinner data-icon="inline-start" />
-                ) : (
-                  <CheckIcon data-icon="inline-start" />
-                )}
+                ) : null}
                 <span>{messages.filterBuilder.finishEditingFilter}</span>
               </Button>
             ) : null}
             <Button type="button" onClick={apply}>
-              <CheckIcon data-icon="inline-start" />
               <span>{messages.filterBuilder.apply}</span>
             </Button>
           </>
@@ -423,7 +402,7 @@ export function FilterPanel({
       >
         <ResponsiveDialogContent desktopClassName="max-w-md">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle icon={SaveIcon}>
+            <ResponsiveDialogTitle>
               {messages.filterBuilder.createSavedFilter}
             </ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
@@ -445,7 +424,7 @@ export function FilterPanel({
           <ResponsiveDialogFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               disabled={createSavedFilterMutation.isPending}
               onClick={() => setCreateSavedFilterOpen(false)}
             >
@@ -462,12 +441,10 @@ export function FilterPanel({
                 createSavedFilterMutation.mutate(savedFilterForm);
               }}
             >
-              {createSavedFilterMutation.isPending ? <Spinner /> : <SaveIcon />}
-              <span>
-                {createSavedFilterMutation.isPending
-                  ? messages.filterBuilder.savedFilterSaving
-                  : messages.filterBuilder.savedFilterSave}
-              </span>
+              {createSavedFilterMutation.isPending ? <Spinner /> : null}
+              {createSavedFilterMutation.isPending
+                ? messages.filterBuilder.savedFilterSaving
+                : messages.filterBuilder.savedFilterSave}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
@@ -481,7 +458,7 @@ export function FilterPanel({
       >
         <ResponsiveDialogContent desktopClassName="max-w-md">
           <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle icon={PencilIcon}>
+            <ResponsiveDialogTitle>
               {messages.filterBuilder.manageSavedFilter}
             </ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
@@ -501,9 +478,8 @@ export function FilterPanel({
             ) : null}
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter className="sm:justify-between">
-            <Button
-              type="button"
-              variant="destructive"
+            <Btn
+              variant="danger"
               disabled={
                 !managedSavedFilter || updateSavedFilterMutation.isPending
               }
@@ -512,13 +488,12 @@ export function FilterPanel({
                 setConfirmSavedFilterDeleteOpen(true);
               }}
             >
-              <Trash2Icon data-icon="inline-start" />
-              <span>{messages.filterBuilder.deleteSavedFilter}</span>
-            </Button>
+              {messages.filterBuilder.deleteSavedFilter}
+            </Btn>
             <div className="flex flex-wrap justify-end gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 disabled={updateSavedFilterMutation.isPending}
                 onClick={() => setManageSavedFilterOpen(false)}
               >
@@ -537,8 +512,7 @@ export function FilterPanel({
                   setSavedFilterOperationError(null);
                 }}
               >
-                <PencilIcon data-icon="inline-start" />
-                <span>{messages.filterBuilder.editSavedFilter}</span>
+                {messages.filterBuilder.editSavedFilter}
               </Button>
               <Button
                 type="button"
@@ -558,67 +532,33 @@ export function FilterPanel({
                   });
                 }}
               >
-                {updateSavedFilterMutation.isPending ? (
-                  <Spinner />
-                ) : (
-                  <SaveIcon />
-                )}
-                <span>
-                  {updateSavedFilterMutation.isPending
-                    ? messages.filterBuilder.savedFilterSaving
-                    : messages.filterBuilder.savedFilterSave}
-                </span>
+                {updateSavedFilterMutation.isPending ? <Spinner /> : null}
+                {updateSavedFilterMutation.isPending
+                  ? messages.filterBuilder.savedFilterSaving
+                  : messages.filterBuilder.savedFilterSave}
               </Button>
             </div>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
-      <AlertDialog
-        open={confirmSavedFilterDeleteOpen}
-        onOpenChange={setConfirmSavedFilterDeleteOpen}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle
-              icon={Trash2Icon}
-              iconClassName="text-destructive"
-            >
-              {messages.filterBuilder.deleteSavedFilterTitle}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {messages.filterBuilder.deleteSavedFilterDescription}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteSavedFilterMutation.isPending}>
-              {messages.filterBuilder.savedFilterCancel}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={
-                !managedSavedFilter || deleteSavedFilterMutation.isPending
-              }
-              onClick={(event) => {
-                event.preventDefault();
-                if (!managedSavedFilter) return;
-                setSavedFilterOperationError(null);
-                deleteSavedFilterMutation.mutate(managedSavedFilter.id);
-              }}
-            >
-              {deleteSavedFilterMutation.isPending ? (
-                <Spinner />
-              ) : (
-                <Trash2Icon />
-              )}
-              <span>
-                {deleteSavedFilterMutation.isPending
-                  ? messages.filterBuilder.savedFilterDeleting
-                  : messages.filterBuilder.savedFilterDelete}
-              </span>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmSavedFilterDeleteOpen && managedSavedFilter ? (
+        <ConfirmAction
+          title={formatI18nTemplate(
+            messages.filterBuilder.deleteSavedFilterNamed,
+            { name: managedSavedFilter.name },
+          )}
+          confirmLabel={messages.filterBuilder.savedFilterDelete}
+          cancelLabel={messages.filterBuilder.savedFilterCancel}
+          pending={deleteSavedFilterMutation.isPending}
+          onClose={() => setConfirmSavedFilterDeleteOpen(false)}
+          onConfirm={() => {
+            setSavedFilterOperationError(null);
+            deleteSavedFilterMutation.mutate(managedSavedFilter.id);
+          }}
+        >
+          {messages.filterBuilder.deleteSavedFilterDescription}
+        </ConfirmAction>
+      ) : null}
     </div>
   );
 }

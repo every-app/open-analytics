@@ -2,26 +2,26 @@ import { useMemo } from "react";
 import { useInfiniteTableSentinel } from "@insightflare/product-ui/tables";
 import { AutoTransition } from "@insightflare/ui/auto-transition";
 import { Button } from "@insightflare/ui/button";
-import { Card, CardContent } from "@insightflare/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@insightflare/ui/dropdown-menu";
-import { PageHeading } from "@insightflare/ui/page-heading";
-import { ChevronDownIcon, PlusIcon, RotateCwIcon } from "lucide-react";
+import { CaretDownIcon, PlusIcon, TargetIcon } from "@phosphor-icons/react";
 
+import { useAfterMenu } from "@/components/common/use-after-menu";
 import { useDashboardComparisonQuery } from "@/components/dashboard/comparison/use-dashboard-comparison-query";
+import { AppPageHead } from "@/components/dashboard/shell/page-head";
 import { useDashboardQuery } from "@/components/dashboard/site-pages/common/use-dashboard-query";
 import { useGoalConversions } from "@/components/dashboard/site-pages/goals/use-goal-conversions";
+import { LoadError, Panel, SectionMessage } from "@/components/optic";
 import { filterQueryKey } from "@/lib/dashboard/filter-query-key";
 import type { TimeWindow } from "@/lib/dashboard/query-state";
 import type { FilterDocument } from "@/lib/filter-contract/index";
 import type { Locale } from "@/lib/i18n/config";
 import type { AppMessages } from "@/lib/i18n/messages";
 
-import { ConversionsEmptyIllustration } from "./conversions-empty-illustration";
 import { useFunnelConversions } from "./use-funnel-conversions";
 
 const SKELETON_CARDS = 4;
@@ -36,17 +36,22 @@ function NewConversionMenu({
   readonly onNewFunnel: () => void;
 }) {
   const labels = messages.conversions;
+  const menu = useAfterMenu();
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button type="button" className="shrink-0">
-          <PlusIcon data-icon="inline-start" />
+          <PlusIcon aria-hidden />
           {labels.new}
-          <ChevronDownIcon data-icon="inline-end" />
+          <CaretDownIcon aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuItem onSelect={onNewGoal}>
+      <DropdownMenuContent
+        align="end"
+        className="w-64"
+        onCloseAutoFocus={menu.onCloseAutoFocus}
+      >
+        <DropdownMenuItem onSelect={menu.after(onNewGoal)}>
           <div className="grid gap-0.5">
             <span className="font-medium">{labels.newGoal}</span>
             <span className="text-xs text-muted-foreground">
@@ -54,7 +59,7 @@ function NewConversionMenu({
             </span>
           </div>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onNewFunnel}>
+        <DropdownMenuItem onSelect={menu.after(onNewFunnel)}>
           <div className="grid gap-0.5">
             <span className="font-medium">{labels.newFunnel}</span>
             <span className="text-xs text-muted-foreground">
@@ -124,12 +129,15 @@ export function ConversionsClientPage({
   ) : null;
 
   return (
-    <div className="min-w-0 max-w-full space-y-6">
-      <div className="flex min-w-0 items-center justify-between gap-4">
-        <PageHeading title={messages.navigation.funnels} />
-        {/* The empty state carries the one New button. */}
-        {isEmpty ? null : newMenu}
-      </div>
+    <div className="oa-stack max-w-full">
+      {/* The empty state carries the one New button. */}
+      <AppPageHead
+        title={messages.navigation.funnels}
+        actions={isEmpty ? null : newMenu}
+        // New leaves the head when the list is empty; the head keeps its
+        // height on phones, so nothing jumps once the list loads.
+        stack
+      />
 
       <AutoTransition
         initial={false}
@@ -146,37 +154,26 @@ export function ConversionsClientPage({
             )}
           </div>
         ) : isEmpty ? (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-4 p-10 text-center">
-              <ConversionsEmptyIllustration />
-              <p className="mt-2 font-medium">{labels.empty}</p>
-              {canManage ? null : (
-                <p className="text-sm text-muted-foreground">
-                  {labels.emptyMemberHint}
-                </p>
-              )}
-              {newMenu}
-            </CardContent>
-          </Card>
+          <Panel as="div">
+            <SectionMessage
+              size="page"
+              icon={TargetIcon}
+              title={labels.empty}
+              actions={newMenu}
+            >
+              {canManage ? labels.emptyBody : labels.emptyMemberHint}
+            </SectionMessage>
+          </Panel>
         ) : (
-          <div className="min-w-0 space-y-4">
+          <div className="oa-stack">
             {failedLists.length > 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center gap-3 p-6 text-center text-muted-foreground">
-                  <p>{messages.common.loadFailed}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      for (const list of failedLists) list.retry();
-                    }}
-                  >
-                    <RotateCwIcon data-icon="inline-start" />
-                    {messages.common.retry}
-                  </Button>
-                </CardContent>
-              </Card>
+              <LoadError
+                fallback={messages.common.loadFailed}
+                retryLabel={messages.common.retry}
+                onRetry={() => {
+                  for (const list of failedLists) list.retry();
+                }}
+              />
             ) : null}
             {cards.length > 0 ? (
               <div className="grid min-w-0 items-stretch gap-4 md:grid-cols-2">

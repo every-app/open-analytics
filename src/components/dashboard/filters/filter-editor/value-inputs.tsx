@@ -21,8 +21,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@insightflare/ui/tooltip";
+import { CaretDownIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon } from "lucide-react";
 
 import {
   convertCanonicalTextToDisplay,
@@ -131,7 +131,7 @@ export function SearchablePropertyKeyInput({
           <span className="min-w-0 truncate text-left">
             {condition.propertyKey || messages.filterBuilder.valueUnset}
           </span>
-          <ChevronDownIcon
+          <CaretDownIcon
             data-icon="inline-end"
             className="shrink-0 text-muted-foreground"
           />
@@ -518,7 +518,7 @@ export function SearchableValueInput({
                     .join(", ") || messages.filterBuilder.valueUnset
                 : displayValueText || messages.filterBuilder.valueUnset}
             </span>
-            <ChevronDownIcon className="shrink-0 text-muted-foreground" />
+            <CaretDownIcon className="shrink-0 text-muted-foreground" />
           </Button>
         </SearchablePopoverTrigger>
         <SearchablePopoverContent

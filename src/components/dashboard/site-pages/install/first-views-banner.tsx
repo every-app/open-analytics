@@ -1,5 +1,10 @@
 import { Button } from "@insightflare/ui/button";
-import { CircleCheckIcon, MailIcon, UserPlusIcon, XIcon } from "lucide-react";
+import {
+  CheckCircleIcon,
+  EnvelopeSimpleIcon,
+  UserPlusIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 
 import type { AppMessages } from "@/lib/i18n/messages";
 import Link from "@/lib/router";
@@ -27,11 +32,11 @@ export function FirstViewsBanner({
       role="status"
       className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-600/30 bg-emerald-600/5 px-4 py-3"
     >
-      <CircleCheckIcon className="size-5 shrink-0 text-emerald-600" />
+      <CheckCircleIcon className="size-5 shrink-0 text-emerald-600" />
       <p className="flex-1 font-medium">{copy.firstViewsTitle}</p>
       <Button variant="outline" size="sm" asChild>
         <Link href={reportsHref}>
-          <MailIcon data-icon="inline-start" />
+          <EnvelopeSimpleIcon data-icon="inline-start" />
           {copy.nextReports}
         </Link>
       </Button>

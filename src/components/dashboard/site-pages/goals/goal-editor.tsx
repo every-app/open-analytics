@@ -19,9 +19,9 @@ import {
   SelectValue,
 } from "@insightflare/ui/select";
 import { Spinner } from "@insightflare/ui/spinner";
-import { Tabs, TabsList, TabsTrigger } from "@insightflare/ui/tabs";
-import { ListFilterIcon, SaveIcon, XIcon } from "lucide-react";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 
+import { Seg } from "@/components/optic";
 import { CURRENCY_CODES } from "@/lib/currency";
 import type { TimeWindow } from "@/lib/dashboard/query-state";
 import type { GoalDefinition } from "@/lib/dashboard-api/client/edge";
@@ -55,10 +55,6 @@ const DEFAULT_SCROLL_THRESHOLD = 75;
 enum GoalTrigger {
   Filter = "filter",
   ScrollDepth = "scroll-depth",
-}
-
-function isGoalTrigger(value: string): value is GoalTrigger {
-  return (Object.values(GoalTrigger) as string[]).includes(value);
 }
 
 type ScrollDepthDraft =
@@ -216,7 +212,7 @@ export function GoalEditor({
             className="flex min-h-0 flex-1 flex-col gap-4"
           >
             <ResponsiveDialogHeader>
-              <ResponsiveDialogTitle icon={SaveIcon}>
+              <ResponsiveDialogTitle>
                 {goal ? labels.editTitle : labels.createTitle}
               </ResponsiveDialogTitle>
             </ResponsiveDialogHeader>
@@ -235,24 +231,25 @@ export function GoalEditor({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label id="goal-trigger" className="text-sm font-medium">
+                  <span className="block text-sm font-medium" aria-hidden>
                     {labels.trigger}
-                  </label>
-                  <Tabs
+                  </span>
+                  <Seg
+                    label={labels.trigger}
+                    block
                     value={trigger}
-                    onValueChange={(value) => {
-                      if (isGoalTrigger(value)) changeTrigger(value);
-                    }}
-                  >
-                    <TabsList aria-labelledby="goal-trigger" className="w-full">
-                      <TabsTrigger value={GoalTrigger.Filter}>
-                        {labels.triggerFilter}
-                      </TabsTrigger>
-                      <TabsTrigger value={GoalTrigger.ScrollDepth}>
-                        {labels.triggerScrollDepth}
-                      </TabsTrigger>
-                    </TabsList>
-                  </Tabs>
+                    onChange={changeTrigger}
+                    options={[
+                      {
+                        value: GoalTrigger.Filter,
+                        label: labels.triggerFilter,
+                      },
+                      {
+                        value: GoalTrigger.ScrollDepth,
+                        label: labels.triggerScrollDepth,
+                      },
+                    ]}
+                  />
                 </div>
                 {scrollMode ? (
                   <>
@@ -320,7 +317,10 @@ export function GoalEditor({
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={() => setFilterDialogOpen(true)}
                       >
-                        <ListFilterIcon data-icon="inline-start" />{" "}
+                        <FunnelSimpleIcon
+                          aria-hidden
+                          data-icon="inline-start"
+                        />
                         {labels.filter} ({filterCount})
                       </Button>
                       {!valid &&
@@ -374,12 +374,12 @@ export function GoalEditor({
             </ResponsiveDialogBody>
             <ResponsiveDialogFooter>
               <ResponsiveDialogClose asChild>
-                <Button type="button" variant="outline" disabled={submitting}>
-                  <XIcon data-icon="inline-start" /> {labels.cancel}
+                <Button type="button" variant="ghost" disabled={submitting}>
+                  {labels.cancel}
                 </Button>
               </ResponsiveDialogClose>
               <Button type="submit" disabled={!valid || submitting}>
-                {submitting ? <Spinner /> : <SaveIcon />}
+                {submitting ? <Spinner /> : null}
                 {submitting
                   ? labels.creating
                   : goal
