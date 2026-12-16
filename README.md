@@ -23,6 +23,16 @@
 - Roles from your Every App organization: owners and admins manage sites, goals, funnels, sharing and settings; members read every dashboard and set up their own reports and alerts.
 - MCP tools so your agents can query reports and, as an owner or admin, manage sites and goals.
 
+### Compare periods from MCP
+
+Pass `compare: "previous"` to `get_site_report` to read the immediately
+preceding period of the same duration, or use `compare: "year"` for the same
+calendar dates one year earlier in the reporting time zone. Both queries use
+the same site, report, filters and report parameters. The response includes
+the reference report and both ranges with inclusive starts and exclusive ends.
+Comparison works for overview, trend, goal-conversions, goal-summary,
+goal-timeseries and a funnel's conversion analysis when you pass `params.id`.
+
 ## Install on EveryApp
 
 ```bash
