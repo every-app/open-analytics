@@ -17,7 +17,9 @@ import {
 } from "@every-app/sdk/server";
 import { z } from "zod";
 
+import { resolveReportingTimeZone } from "@/lib/analytics/time-zone";
 import { BLOCKING_FIELD_IDS, type BlockingFieldId } from "@/lib/blocking";
+import { comparisonReferenceWindow } from "@/lib/edge/analytics/contract/helpers";
 import {
   SCROLL_DEPTH_THRESHOLD_MAX,
   SCROLL_DEPTH_THRESHOLD_MIN,
@@ -295,6 +297,53 @@ const SITE_REPORT_NAMES = Object.keys(SITE_REPORTS) as [
   ...SiteReport[],
 ];
 
+const COMPARABLE_SITE_REPORTS: ReadonlySet<SiteReport> = new Set([
+  "overview",
+  "trend",
+  "goal-conversions",
+  "goal-summary",
+  "goal-timeseries",
+  "funnels",
+]);
+
+function comparisonRequest(
+  report: SiteReport,
+  mode: "previous" | "year",
+  params: URLSearchParams,
+) {
+  if (!COMPARABLE_SITE_REPORTS.has(report)) {
+    throw new ToolError("This report does not support period comparison.");
+  }
+  if (params.has("cursor")) {
+    throw new ToolError("Remove params.cursor to compare periods.");
+  }
+  if (report === "funnels" && !params.get("id")?.trim()) {
+    throw new ToolError("Pass params.id to compare a funnel's conversions.");
+  }
+
+  const current = {
+    startMs: Number(params.get("from")),
+    endExclusiveMs: Number(params.get("to")),
+    nowMs: Date.now(),
+    timeZone: resolveReportingTimeZone(params.get("timeZone")),
+  };
+  const reference = comparisonReferenceWindow(mode, current);
+  if (current.startMs < 0 || reference.startMs < 0) {
+    throw new ToolError("Both ranges must start on or after 1970-01-01 UTC.");
+  }
+  const referenceParams = new URLSearchParams(params);
+  referenceParams.set("from", String(reference.startMs));
+  referenceParams.set("to", String(reference.endExclusiveMs));
+  return { current, reference, referenceParams };
+}
+
+function isoRange(window: { startMs: number; endExclusiveMs: number }) {
+  return {
+    from: new Date(window.startMs).toISOString(),
+    to: new Date(window.endExclusiveMs).toISOString(),
+  };
+}
+
 const funnelStepsSchema = z
   .array(
     z.object({
@@ -376,6 +425,12 @@ export const tools = defineTools(
         ),
         ...windowSchema,
         filter: filterSchema,
+        compare: z
+          .enum(["previous", "year"])
+          .optional()
+          .describe(
+            "Compare against the immediately preceding equal-duration period or the same calendar dates a year earlier. Supported for overview, trend, goal-conversions, goal-summary, goal-timeseries and funnels with params.id.",
+          ),
         limit: z.number().int().min(1).max(100).optional(),
         params: z
           .record(z.string(), z.string())
@@ -392,11 +447,31 @@ export const tools = defineTools(
         for (const [key, value] of filterParams(args.filter)) {
           params.append(key, value);
         }
+        const path = `/api/private/${args.report}`;
+        if (args.compare) {
+          const { current, reference, referenceParams } = comparisonRequest(
+            args.report,
+            args.compare,
+            params,
+          );
+          const [data, referenceData] = await Promise.all([
+            privateApi(call, "GET", path, { params }),
+            privateApi(call, "GET", path, { params: referenceParams }),
+          ]);
+          return bounded({
+            report: args.report,
+            data,
+            comparison: {
+              mode: args.compare,
+              time_zone: current.timeZone,
+              current: isoRange(current),
+              reference: { ...isoRange(reference), data: referenceData },
+            },
+          });
+        }
         return bounded({
           report: args.report,
-          data: await privateApi(call, "GET", `/api/private/${args.report}`, {
-            params,
-          }),
+          data: await privateApi(call, "GET", path, { params }),
         });
       },
     },

@@ -150,12 +150,14 @@ describe("MCP tools", () => {
   });
 
   it("turns a period and a filter into the report's query", async () => {
-    await callTool("get_site_report", {
+    const result = await callTool("get_site_report", {
       site_id: "site-1",
       report: "pages",
       period: "7d",
       filter: 'page.path eq "/pricing"',
     });
+    expect(JSON.parse(result.text)).toEqual({ report: "pages", data: [] });
+    expect(apiApp.fetch).toHaveBeenCalledTimes(1);
 
     const url = new URL(forwarded().url);
     const { from, to, ...rest } = Object.fromEntries(url.searchParams);
@@ -165,6 +167,151 @@ describe("MCP tools", () => {
       siteId: "site-1",
       "filter[page.path]": "/pricing",
     });
+  });
+
+  it("compares the same campaign and goal over adjacent half-open periods", async () => {
+    const current = {
+      goal: { id: "signup", currency: "USD" },
+      summary: { conversions: 12, revenue: { currency: "USD", total: 600 } },
+    };
+    const reference = {
+      goal: current.goal,
+      summary: { conversions: 8, revenue: { currency: "USD", total: 400 } },
+    };
+    vi.mocked(apiApp.fetch)
+      .mockResolvedValueOnce(Response.json({ ok: true, data: current }))
+      .mockResolvedValueOnce(Response.json({ ok: true, data: reference }));
+
+    const result = await callTool("get_site_report", {
+      site_id: "site-1",
+      report: "goal-summary",
+      from: "2026-11-01",
+      to: "2026-12-01",
+      filter: 'utm.campaign eq "launch"',
+      params: { id: "signup" },
+      compare: "previous",
+    });
+
+    expect(JSON.parse(result.text)).toEqual({
+      report: "goal-summary",
+      data: current,
+      comparison: {
+        mode: "previous",
+        time_zone: "UTC",
+        current: {
+          from: "2026-11-01T00:00:00.000Z",
+          to: "2026-12-01T00:00:00.000Z",
+        },
+        reference: {
+          from: "2026-10-02T00:00:00.000Z",
+          to: "2026-11-01T00:00:00.000Z",
+          data: reference,
+        },
+      },
+    });
+    const shared = {
+      method: "GET",
+      path: "/api/private/goal-summary",
+    };
+    const params = {
+      siteId: "site-1",
+      id: "signup",
+      "filter[utm.campaign]": "launch",
+    };
+    expect(forwardedCalls()).toEqual([
+      {
+        ...shared,
+        params: {
+          ...params,
+          from: String(Date.parse("2026-11-01")),
+          to: String(Date.parse("2026-12-01")),
+        },
+      },
+      {
+        ...shared,
+        params: {
+          ...params,
+          from: String(Date.parse("2026-10-02")),
+          to: String(Date.parse("2026-11-01")),
+        },
+      },
+    ]);
+    expect(forwarded().headers.get(IDENTITY_HEADER)).toBeTruthy();
+    expect(forwarded(1).headers.get(IDENTITY_HEADER)).toBe(
+      forwarded().headers.get(IDENTITY_HEADER),
+    );
+  });
+
+  it("keeps the funnel and the local calendar dates in a year comparison across DST", async () => {
+    const result = await callTool("get_site_report", {
+      site_id: "site-1",
+      report: "funnels",
+      from: "2026-03-08T00:00:00-05:00",
+      to: "2026-03-09T00:00:00-04:00",
+      time_zone: "America/New_York",
+      params: { id: "trial-to-paid" },
+      compare: "year",
+    });
+
+    expect(JSON.parse(result.text)).toMatchObject({
+      comparison: {
+        mode: "year",
+        time_zone: "America/New_York",
+        current: {
+          from: "2026-03-08T05:00:00.000Z",
+          to: "2026-03-09T04:00:00.000Z",
+        },
+        reference: {
+          from: "2025-03-08T05:00:00.000Z",
+          to: "2025-03-09T05:00:00.000Z",
+        },
+      },
+    });
+    for (const call of forwardedCalls()) {
+      expect(call).toMatchObject({
+        path: "/api/private/funnels",
+        params: { id: "trial-to-paid", timeZone: "America/New_York" },
+      });
+    }
+  });
+
+  it.each([
+    { args: { report: "events-records" }, message: /does not support/ },
+    { args: { report: "funnels" }, message: /params.id/ },
+    {
+      args: { report: "overview", params: { cursor: "example" } },
+      message: /params.cursor/,
+    },
+    {
+      args: { report: "overview", from: "1970-01-01", to: "1970-01-02" },
+      message: /on or after 1970-01-01/,
+    },
+  ])(
+    "rejects invalid comparisons before fetching either period",
+    async ({ args, message }) => {
+      const result = await callTool("get_site_report", {
+        site_id: "site-1",
+        compare: "previous",
+        ...args,
+      });
+      expect(result.isError).toBe(true);
+      expect(result.text).toMatch(message);
+      expect(apiApp.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("bounds the current and comparison results together", async () => {
+    vi.mocked(apiApp.fetch).mockImplementation(async () =>
+      Response.json({ ok: true, data: "x".repeat(410_000) }),
+    );
+    const result = await callTool("get_site_report", {
+      site_id: "site-1",
+      report: "overview",
+      compare: "previous",
+    });
+    expect(result.isError).toBe(true);
+    expect(result.text).toMatch(/too large/);
+    expect(apiApp.fetch).toHaveBeenCalledTimes(2);
   });
 
   it("passes the filter field the filter-values report documents", async () => {
