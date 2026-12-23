@@ -276,7 +276,7 @@ describe("MCP tools", () => {
   });
 
   it.each([
-    { args: { report: "events-records" }, message: /does not support/ },
+    { args: { report: "events-records" }, message: /works with.*overview/ },
     { args: { report: "funnels" }, message: /params.id/ },
     {
       args: { report: "overview", params: { cursor: "example" } },

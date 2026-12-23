@@ -312,7 +312,9 @@ function comparisonRequest(
   params: URLSearchParams,
 ) {
   if (!COMPARABLE_SITE_REPORTS.has(report)) {
-    throw new ToolError("This report does not support period comparison.");
+    throw new ToolError(
+      `compare works with these reports: ${[...COMPARABLE_SITE_REPORTS].join(", ")}.`,
+    );
   }
   if (params.has("cursor")) {
     throw new ToolError("Remove params.cursor to compare periods.");
@@ -429,7 +431,7 @@ export const tools = defineTools(
           .enum(["previous", "year"])
           .optional()
           .describe(
-            "Compare against the immediately preceding equal-duration period or the same calendar dates a year earlier. Supported for overview, trend, goal-conversions, goal-summary, goal-timeseries and funnels with params.id.",
+            "Also read the same report for the period just before, of equal duration (previous), or for the same calendar dates a year earlier (year). For overview, trend, goal-conversions, goal-summary, goal-timeseries and funnels with params.id. Goals, funnels and filtered reports only cover the days the instance keeps page views and events for (396 by default), so check that the reference period is inside them before quoting a change.",
           ),
         limit: z.number().int().min(1).max(100).optional(),
         params: z
