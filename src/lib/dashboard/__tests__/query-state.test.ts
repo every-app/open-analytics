@@ -81,6 +81,43 @@ describe("dashboard query-state helpers", () => {
       expect(clampIntervalForRange("minute", 0, 8 * DAY_MS)).toBe("day");
       expect(clampIntervalForRange("week", 0, 8 * DAY_MS)).toBe("week");
     });
+
+    it("keeps day-based interval limits across a fall-back transition", () => {
+      // 2026-11-03 23:30 in New York: the 7d window contains the Nov 1 fall-back.
+      const sevenDaysAfterFallBack = Date.UTC(2026, 10, 4, 4, 30);
+      expect(
+        allowedIntervalsForRange(
+          Date.UTC(2026, 9, 27, 4),
+          sevenDaysAfterFallBack,
+          "America/New_York",
+        ),
+      ).toContain("hour");
+      expect(
+        resolveTimeWindow("7d", sevenDaysAfterFallBack, {
+          timeZone: "America/New_York",
+          interval: "hour",
+        }).interval,
+      ).toBe("hour");
+
+      // 2026-11-12 23:30 in New York: the 90d window contains the Nov 1 fall-back.
+      const ninetyDaysAfterFallBack = Date.UTC(2026, 10, 13, 4, 30);
+      expect(
+        allowedIntervalsForRange(
+          Date.UTC(2026, 7, 14, 4),
+          ninetyDaysAfterFallBack,
+          "America/New_York",
+        ),
+      ).toContain("day");
+      expect(
+        resolveTimeWindow("90d", ninetyDaysAfterFallBack, {
+          timeZone: "America/New_York",
+          interval: "day",
+        }),
+      ).toMatchObject({
+        from: Date.UTC(2026, 7, 14, 4),
+        interval: "day",
+      });
+    });
   });
 
   describe("resolveTimeWindow", () => {

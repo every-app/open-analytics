@@ -230,11 +230,12 @@ export function DashboardQueryProvider({
       interval,
       windowState.from,
       windowState.to,
+      windowState.timeZone,
     );
     if (clamped !== interval) {
       setIntervalState(clamped);
     }
-  }, [interval, windowState.from, windowState.to]);
+  }, [interval, windowState.from, windowState.to, windowState.timeZone]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -307,8 +308,13 @@ export function DashboardQueryProvider({
   }, []);
 
   const allowedIntervals = useMemo(
-    () => allowedIntervalsForRange(windowState.from, windowState.to),
-    [windowState.from, windowState.to],
+    () =>
+      allowedIntervalsForRange(
+        windowState.from,
+        windowState.to,
+        windowState.timeZone,
+      ),
+    [windowState.from, windowState.to, windowState.timeZone],
   );
 
   const contextValue = useMemo<DashboardQueryContextValue>(

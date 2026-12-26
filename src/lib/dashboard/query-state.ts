@@ -6,6 +6,7 @@ import {
   startOfZonedDay,
   startOfZonedMonth,
   startOfZonedYear,
+  timeZoneOffsetMinutes,
   zonedParts,
   zonedTimeToUtcMs,
 } from "@/lib/analytics/time-zone";
@@ -196,8 +197,14 @@ function rangeBounds(
   }
   return rangeBounds(DEFAULT_RANGE_PRESET, now, timeZone, undefined, dataStart);
 }
-function spanMs(from: number, to: number): number {
-  return Math.max(1, to - from);
+function spanMs(from: number, to: number, timeZone?: string | null): number {
+  const elapsed = Math.max(1, to - from);
+  if (!timeZone) return elapsed;
+  // Day-based cutoffs compare against wall-clock spans, so a range that crosses
+  // a daylight-saving change keeps its nominal calendar length.
+  const offsetDelta =
+    timeZoneOffsetMinutes(timeZone, to) - timeZoneOffsetMinutes(timeZone, from);
+  return Math.max(1, elapsed + offsetDelta * MINUTE_MS);
 }
 export function resolveRangePreset(
   value: string | null | undefined,
@@ -208,8 +215,9 @@ export function resolveRangePreset(
 export function allowedIntervalsForRange(
   from: number,
   to: number,
+  timeZone?: string | null,
 ): DashboardInterval[] {
-  const span = spanMs(from, to);
+  const span = spanMs(from, to, timeZone);
   const allowed = INTERVAL_ORDER.filter((interval) => {
     if (interval === "minute") return span < HOUR_MS + MINUTE_MS;
     if (interval === "hour") return span < 8 * DAY_MS;
@@ -223,8 +231,9 @@ export function allowedIntervalsForRange(
 export function finestIntervalForRange(
   from: number,
   to: number,
+  timeZone?: string | null,
 ): DashboardInterval {
-  const span = spanMs(from, to);
+  const span = spanMs(from, to, timeZone);
   if (span <= HOUR_MS) return "minute";
   if (span <= DAY_MS) return "hour";
   if (span < 91 * DAY_MS) return "day";
@@ -234,11 +243,12 @@ export function clampIntervalForRange(
   interval: DashboardInterval | null | undefined,
   from: number,
   to: number,
+  timeZone?: string | null,
 ): DashboardInterval {
-  if (!interval) return finestIntervalForRange(from, to);
-  const allowed = allowedIntervalsForRange(from, to);
+  if (!interval) return finestIntervalForRange(from, to, timeZone);
+  const allowed = allowedIntervalsForRange(from, to, timeZone);
   if (allowed.includes(interval)) return interval;
-  return finestIntervalForRange(from, to);
+  return finestIntervalForRange(from, to, timeZone);
 }
 export function resolveTimeWindow(
   range: string | null | undefined,
@@ -265,6 +275,7 @@ export function resolveTimeWindow(
     options?.interval,
     bounds.from,
     bounds.to,
+    timeZone,
   );
   return {
     preset,
