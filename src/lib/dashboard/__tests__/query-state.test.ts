@@ -118,6 +118,25 @@ describe("dashboard query-state helpers", () => {
         interval: "day",
       });
     });
+
+    it("keeps elapsed limits for intraday ranges across a spring-forward change", () => {
+      // 2026-03-08 01:45 to 03:15 in New York: 30 elapsed minutes, 90 wall-clock minutes.
+      const from = Date.UTC(2026, 2, 8, 6, 45);
+      const to = Date.UTC(2026, 2, 8, 7, 15);
+      expect(allowedIntervalsForRange(from, to, "America/New_York")).toContain(
+        "minute",
+      );
+      expect(
+        clampIntervalForRange("minute", from, to, "America/New_York"),
+      ).toBe("minute");
+
+      // 24h back from 2026-03-08 08:00 EDT crosses the spring-forward change and is still 24 elapsed hours.
+      const now = Date.UTC(2026, 2, 8, 12);
+      expect(
+        resolveTimeWindow("24h", now, { timeZone: "America/New_York" })
+          .interval,
+      ).toBe("hour");
+    });
   });
 
   describe("resolveTimeWindow", () => {

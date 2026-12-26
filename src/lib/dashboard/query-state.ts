@@ -197,8 +197,15 @@ function rangeBounds(
   }
   return rangeBounds(DEFAULT_RANGE_PRESET, now, timeZone, undefined, dataStart);
 }
-function spanMs(from: number, to: number, timeZone?: string | null): number {
-  const elapsed = Math.max(1, to - from);
+function elapsedSpanMs(from: number, to: number): number {
+  return Math.max(1, to - from);
+}
+function calendarSpanMs(
+  from: number,
+  to: number,
+  timeZone?: string | null,
+): number {
+  const elapsed = elapsedSpanMs(from, to);
   if (!timeZone) return elapsed;
   // Day-based cutoffs compare against wall-clock spans, so a range that crosses
   // a daylight-saving change keeps its nominal calendar length.
@@ -217,12 +224,15 @@ export function allowedIntervalsForRange(
   to: number,
   timeZone?: string | null,
 ): DashboardInterval[] {
-  const span = spanMs(from, to, timeZone);
+  // Intraday cutoffs use elapsed time, so 30 real minutes across a clock change stay 30 minutes;
+  // day-based cutoffs use the calendar span so late-evening 7d/90d views keep their hour or day interval.
+  const elapsed = elapsedSpanMs(from, to);
+  const calendar = calendarSpanMs(from, to, timeZone);
   const allowed = INTERVAL_ORDER.filter((interval) => {
-    if (interval === "minute") return span < HOUR_MS + MINUTE_MS;
-    if (interval === "hour") return span < 8 * DAY_MS;
-    if (interval === "day") return span < 91 * DAY_MS;
-    if (interval === "week") return span < YEAR_MS + DAY_MS;
+    if (interval === "minute") return elapsed < HOUR_MS + MINUTE_MS;
+    if (interval === "hour") return calendar < 8 * DAY_MS;
+    if (interval === "day") return calendar < 91 * DAY_MS;
+    if (interval === "week") return calendar < YEAR_MS + DAY_MS;
     return true;
   });
 
@@ -233,10 +243,11 @@ export function finestIntervalForRange(
   to: number,
   timeZone?: string | null,
 ): DashboardInterval {
-  const span = spanMs(from, to, timeZone);
-  if (span <= HOUR_MS) return "minute";
-  if (span <= DAY_MS) return "hour";
-  if (span < 91 * DAY_MS) return "day";
+  const elapsed = elapsedSpanMs(from, to);
+  if (elapsed <= HOUR_MS) return "minute";
+  if (elapsed <= DAY_MS) return "hour";
+  const calendar = calendarSpanMs(from, to, timeZone);
+  if (calendar < 91 * DAY_MS) return "day";
   return "month";
 }
 export function clampIntervalForRange(
