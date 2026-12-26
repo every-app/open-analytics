@@ -1,4 +1,5 @@
 import {
+  addCalendarDays,
   addCalendarMonths,
   endOfZonedDay,
   resolveReportingTimeZone,
@@ -114,6 +115,24 @@ function subtractZonedMonths(
     day: target.day,
   });
 }
+function startOfZonedDayDaysAgo(
+  now: number,
+  days: number,
+  timeZone: string,
+): number {
+  const parts = zonedParts(now, timeZone);
+  const target = addCalendarDays(parts, -days);
+  return zonedTimeToUtcMs(timeZone, {
+    ...parts,
+    year: target.year,
+    month: target.month,
+    day: target.day,
+    hour: 0,
+    minute: 0,
+    second: 0,
+    millisecond: 0,
+  });
+}
 function rangeBounds(
   preset: RangePreset,
   now: number,
@@ -136,13 +155,13 @@ function rangeBounds(
     return { from: now - DAY_MS, to: now };
   }
   if (preset === "7d") {
-    return { from: startOfZonedDay(now, timeZone) - 7 * DAY_MS, to: now };
+    return { from: startOfZonedDayDaysAgo(now, 7, timeZone), to: now };
   }
   if (preset === "30d") {
-    return { from: startOfZonedDay(now, timeZone) - 30 * DAY_MS, to: now };
+    return { from: startOfZonedDayDaysAgo(now, 30, timeZone), to: now };
   }
   if (preset === "90d") {
-    return { from: startOfZonedDay(now, timeZone) - 90 * DAY_MS, to: now };
+    return { from: startOfZonedDayDaysAgo(now, 90, timeZone), to: now };
   }
   if (preset === "mtd") {
     return { from: startOfZonedMonth(now, timeZone), to: now };

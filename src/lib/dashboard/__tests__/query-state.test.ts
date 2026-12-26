@@ -158,6 +158,35 @@ describe("dashboard query-state helpers", () => {
       });
     });
 
+    it("keeps lookback ranges on local midnight across a daylight-saving change", () => {
+      const afterSpringForward = Date.UTC(2026, 2, 12, 16);
+      expect(
+        resolveTimeWindow("7d", afterSpringForward, {
+          timeZone: "America/New_York",
+          interval: "day",
+        }).from,
+      ).toBe(Date.UTC(2026, 2, 5, 5));
+      expect(
+        resolveTimeWindow("30d", afterSpringForward, {
+          timeZone: "America/New_York",
+          interval: "day",
+        }).from,
+      ).toBe(Date.UTC(2026, 1, 10, 5));
+      const afterFallBack = Date.UTC(2026, 10, 12, 17);
+      expect(
+        resolveTimeWindow("7d", afterFallBack, {
+          timeZone: "America/New_York",
+          interval: "day",
+        }).from,
+      ).toBe(Date.UTC(2026, 10, 5, 5));
+      expect(
+        resolveTimeWindow("90d", afterFallBack, {
+          timeZone: "America/New_York",
+          interval: "day",
+        }).from,
+      ).toBe(Date.UTC(2026, 7, 14, 4));
+    });
+
     it("resolves the last 24 hours and the calendar month and year ranges", () => {
       expect(resolveTimeWindow("24h", now, { timeZone: "UTC" })).toMatchObject({
         from: now - DAY_MS,
